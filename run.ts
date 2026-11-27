@@ -1,3 +1,6 @@
+// First: loads and validates .env.schema into ENV and process.env, and stops
+// startup listing every invalid variable, before any module reads one.
+import "varlock/auto-load";
 import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
@@ -20,12 +23,14 @@ import {
     resolveSessionFromHeaders,
     resolveSessionFromRequest,
 } from "./misc/database/index";
-import { requireEnv, validateEnv } from "./misc/env";
-import { type AppEnv, requestIp } from "./misc/http";
+import {
+    type AppEnv,
+    requestIp,
+    setFrontDoorClient,
+    socketPeer,
+} from "./misc/http";
 import { isPrivateHost } from "./misc/net";
 import { runtimeScriptRoutes } from "./misc/runtimeScripts";
-
-validateEnv();
 
 const mwModulePrefix = "node_modules/@mercuryworkshop";
 const { epoxyPath, libcurlPath, bareTransportPath, scramjetControllerPath } = {
@@ -52,12 +57,12 @@ const { epoxyPath, libcurlPath, bareTransportPath, scramjetControllerPath } = {
 };
 
 import type { IncomingMessage as Request } from "node:http";
-import type { Socket } from "node:net";
+import type { AddressInfo, Socket } from "node:net";
 
-import { baremuxPath } from "@mercuryworkshop/bare-mux/node";
 import { createBareServer } from "@tomphttp/bare-server-node";
 import { XMLParser } from "fast-xml-parser";
 import { blue, yellow } from "picocolors";
+import { ENV } from "varlock/env";
 import { build } from "vite";
 import { WebSocketServer } from "ws";
 import xior from "xior";
@@ -77,12 +82,8 @@ import { createGoGuardianKeysRouter } from "./misc/goguardianKeys/api";
 import { createIbossGatewaysRouter } from "./misc/ibossGateways/api";
 import { createSchoolDistrictsRouter } from "./misc/schoolDistricts/api";
 import { setupSchoolDistricts } from "./misc/schoolDistricts/setup";
-import {
-    closeWispSession,
-    feedWispData,
-    routeUpgradeCallbacks,
-    setGlobalOptions,
-} from "./misc/wisp/native/index.js";
+import { frontClient, handOff, wispMeta } from "./misc/wisp/handoff";
+import { configure, listen, shutdown } from "./misc/wisp/native/index.js";
 
 if (!existsSync(resolve(import.meta.dirname, "dist"))) {
     console.log(yellow("no build found, building..."));
@@ -90,7 +91,7 @@ if (!existsSync(resolve(import.meta.dirname, "dist"))) {
 }
 
 const app = new Hono<AppEnv>();
-const PORT = Number(process.env.PORT ?? 9876);
+const PORT = ENV.PORT;
 // bare-server-node's default limiter allows an IP ten keep-alive requests a
 // minute, then blocks it for a minute. It counts requests, not connections, so
 // one page's assets trip it within seconds, and a school's NAT puts every
@@ -110,7 +111,7 @@ const server = createServer((req, res) => {
     // better-auth reads the client address from these headers, and a direct
     // connection carries neither.
     if (!req.headers["x-forwarded-for"] && !req.headers["x-real-ip"]) {
-        req.headers["x-forwarded-for"] = req.socket.remoteAddress ?? "";
+        req.headers["x-forwarded-for"] = socketPeer(req.socket) ?? "";
     }
     // The Bare server works on the raw Node streams, so it takes its requests
     // before Hono, where nothing can have read their bodies first.
@@ -120,33 +121,47 @@ const server = createServer((req, res) => {
     }
     void handleWithHono(req, res);
 });
+// node:http (and Bun's copy of it) closes an idle keep-alive socket 5 s after
+// a response, while a reverse proxy keeps its upstream sockets idle for far
+// longer (nginx 60 s, Traefik 90 s, Caddy 120 s). A request the proxy sends
+// down a socket this server just closed comes back to the page as the proxy's
+// own 502, which replays showed in bursts on /bare/v3/. Outlast them all;
+// headersTimeout must stay above keepAliveTimeout.
+server.keepAliveTimeout = 130_000;
+server.headersTimeout = 131_000;
 await startChii({
     server,
     basePath: "/chii/",
-    domain: process.env.CHII_DOMAIN || `localhost:${PORT}`,
+    domain: ENV.CHII_DOMAIN || `localhost:${PORT}`,
 });
 
 const wss = new WebSocketServer({ noServer: true });
-const wispWss = new WebSocketServer({ noServer: true });
 
-function pushWispOptions(): void {
-    setGlobalOptions(
-        JSON.stringify({
-            hostname_blacklist: getBannedDomains(),
-            allow_tcp_streams: true,
-            allow_udp_streams: true,
-            allow_direct_ip: true,
-            allow_private_ips: false,
-            allow_loopback_ips: false,
-        }),
-    );
+/**
+ * The Wisp engine's options (misc/wisp/native/src/config.rs), finalwisp's
+ * names. The public preset blocks mail ports, caps streams per connection and
+ * fails dead destinations fast; private and loopback targets stay refused by
+ * default. The banned domains arrive later, so this runs twice.
+ */
+function configureWisp(): void {
+    try {
+        configure(
+            JSON.stringify({
+                preset: "public",
+                block_host: getBannedDomains(),
+            }),
+        );
+    } catch (err) {
+        console.error("Wisp options rejected, keeping the last ones:", err);
+    }
 }
+configureWisp();
 
 const GOOGLE_URL =
     "https://clients1.google.com/complete/search?hl=en&output=toolbar&q=";
 
 initBannedDomains()
-    .then(pushWispOptions)
+    .then(configureWisp)
     .catch(err => console.error("Failed to load banned domains list:", err));
 
 setupSchoolDistricts().catch(err =>
@@ -173,13 +188,13 @@ useFortiGuardMiddleware(app);
 useBlocksiMiddleware(app);
 useHaparaMiddleware(app);
 useLightspeedMiddleware(app);
-useIbossMiddleware(app, { securityKey: requireEnv("IBOSS_SECURITY_KEY") });
+useIbossMiddleware(app, { securityKey: ENV.IBOSS_SECURITY_KEY });
 
 app.get("/api/ipLocation", async c => {
     const raw =
         c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ||
         c.req.header("x-real-ip") ||
-        c.env.incoming.socket.remoteAddress ||
+        socketPeer(c.env.incoming.socket) ||
         "";
     const ip = raw.replace(/^::ffff:/, "");
     try {
@@ -338,11 +353,6 @@ const servicePathMaps: Record<string, string> = {
     "/epoxy": epoxyPath,
     "/libcurl": libcurlPath,
     "/bareTransport": bareTransportPath,
-    "/baremux": baremuxPath,
-    "/baremuxTransport": resolve(
-        import.meta.dirname,
-        "dist-config/baremux-transport",
-    ),
 };
 
 Object.entries(servicePathMaps).forEach(([route, path]) => {
@@ -393,16 +403,9 @@ wss.on("connection", ws => {
 
 app.all("*", c => ssrHandler.fetch(c.req.raw));
 
+/** Wisp at `/wisp/`, and wsproxy, finalwisp's legacy mode, at `/wisp/host:port`. */
 function shouldRouteWisp(req: Request) {
-    return req.url?.endsWith("/wisp/");
-}
-
-function toBuffer(data: Buffer | ArrayBuffer | Buffer[]): Buffer {
-    return Buffer.isBuffer(data)
-        ? data
-        : Array.isArray(data)
-          ? Buffer.concat(data)
-          : Buffer.from(data as ArrayBuffer);
+    return /\/wisp\/[^/]*$/.test(req.url?.split("?")[0] ?? "");
 }
 
 async function upgradeWisp(req: Request, socket: Socket, head: Buffer) {
@@ -415,38 +418,12 @@ async function upgradeWisp(req: Request, socket: Socket, head: Buffer) {
         return;
     }
 
-    const wispVersion = req.headers["sec-websocket-protocol"] ? 2 : 1;
-
-    wispWss.handleUpgrade(req, socket, head, ws => {
-        // Wisp refuses blocked hosts and does nothing else about them. It sees
-        // every stream, and the blocklist names ad and CDN hosts that ordinary
-        // sites load in the background (pubmatic.com, b-cdn.net,
-        // scorecardresearch.com): when it struck for them, the ads on a game
-        // page banned students for good within seconds. Nothing strikes now.
-        const sessionId = routeUpgradeCallbacks(
-            Buffer.alloc(0),
-            requestIp(req) ?? "",
-            req.socket?.remotePort ?? 0,
-            req.url ?? "/wisp/",
-            wispVersion,
-            "{}",
-            data => {
-                try {
-                    ws.send(data);
-                } catch {}
-            },
-            () => {
-                try {
-                    ws.close();
-                } catch {}
-            },
-        );
-
-        ws.on("message", data =>
-            feedWispData(sessionId, toBuffer(data as Buffer)),
-        );
-        ws.on("close", () => closeWispSession(sessionId));
-    });
+    // Wisp refuses blocked hosts and does nothing else about them. It sees
+    // every stream, and the blocklist names ad and CDN hosts that ordinary
+    // sites load in the background (pubmatic.com, b-cdn.net,
+    // scorecardresearch.com): when it struck for them, the ads on a game
+    // page banned students for good within seconds. Nothing strikes now.
+    handOff(socket, head, wispMeta(req, requestIp(req)));
 }
 
 server.on("upgrade", async (req: Request, socket: Socket, head: Buffer) => {
@@ -472,6 +449,20 @@ server.on("upgrade", async (req: Request, socket: Socket, head: Buffer) => {
     }
 });
 
-server.listen(PORT, () => {
+// The Wisp engine takes the public port and relays every connection to this
+// server on a private loopback port. A Wisp upgrade it then serves on the
+// client's own socket (handOff), so no JavaScript copies Wisp traffic, under
+// Node or Bun, on any OS. Before this, Bun piped every Wisp byte through JS.
+setFrontDoorClient(frontClient);
+server.listen(0, "127.0.0.1", () => {
+    const { port } = server.address() as AddressInfo;
+    listen(JSON.stringify({ port: PORT, forward: port }));
     console.log(blue(`server is running at http://localhost:${PORT}`));
+});
+
+// A deploy stops the container with SIGTERM and kills it 10 s later (the
+// Docker default): open Wisp connections get 8 s to finish first.
+process.once("SIGTERM", () => {
+    server.close();
+    void shutdown(8).finally(() => process.exit(0));
 });

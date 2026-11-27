@@ -356,14 +356,19 @@ const Printer = struct {
                 .{ try self.n(value.callee), if (value.optional) "?." else "", try self.arguments(value.arguments) },
             ),
             .new_expression => |value| self.f("new {s}({s})", .{ try self.n(value.callee), try self.arguments(value.arguments) }),
-            .member_expression => |value| self.f(
-                "{s}{s}{s}",
-                .{
-                    try self.n(value.object),
-                    if (value.optional) "?." else if (value.computed) "" else ".",
-                    try self.key(value.property, value.computed),
-                },
-            ),
+            .member_expression => |value| member: {
+                const object = try self.n(value.object);
+                const separator = if (value.optional)
+                    "?."
+                else if (value.computed)
+                    ""
+                    // The lexer consumes the first dot after a decimal integer.
+                else if (tree.data(value.object) == .numeric_literal and std.mem.findNone(u8, object, "0123456789_") == null)
+                    ".."
+                else
+                    ".";
+                break :member self.f("{s}{s}{s}", .{ object, separator, try self.key(value.property, value.computed) });
+            },
             .await_expression => |value| self.f("await {s}", .{try self.n(value.argument)}),
             .yield_expression => |value| self.f("yield{s}{s}", .{ if (value.argument == .null) "" else " ", try self.n(value.argument) }),
             .spread_element => |value| self.f("...{s}", .{try self.n(value.argument)}),
@@ -541,6 +546,16 @@ test "canonical rendering preserves original punctuation and literal spelling" {
     const output = try render(allocator, &tree);
     defer allocator.free(output);
     try std.testing.expectEqualStrings("var x=0x10;function f(a){return (a+x);}console.log(f(2))", output);
+}
+
+test "canonical member access separates a decimal integer from the property" {
+    const allocator = std.testing.allocator;
+    const source = "0 .toString();1_000 .toString();3.14.toString();0x2a.toString();8?.toString();9['toString'];";
+    var tree = try parser.parse(allocator, source, .{});
+    defer tree.deinit();
+    const output = try render(allocator, &tree);
+    defer allocator.free(output);
+    try std.testing.expectEqualStrings("0..toString();1_000..toString();3.14.toString();0x2a.toString();8?.toString();9['toString'];", output);
 }
 
 test "canonical import rendering follows Babel source forms" {

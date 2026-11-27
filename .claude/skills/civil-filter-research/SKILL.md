@@ -14,7 +14,6 @@ description: Reverse-engineer school filter extensions (Securly, GoGuardian, Lig
 ## Reading vendor code
 
 - Search minified bundle: `caveman-blocks run min-grep --path <file or dir> --pattern '<regex>' --context 120`. Blocks read only inside repo, so copy bundle from `~/extensions` into audit folder first.
-- Normalize obfuscated releases so two versions diff cleanly: `misc/deobfuscator` (Zig, see its README).
 - WASM or native helpers: reverse-engineer-anything (REA) skill.
 
 ## Probing

@@ -21,7 +21,7 @@ services:
       start_period: 10s
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     restart: unless-stopped
     command: redis-server --requirepass ${REDIS_PASSWORD} --save 60 1 --loglevel warning
     volumes:
@@ -37,17 +37,16 @@ services:
       start_period: 5s
 
   app:
-    # Named so drizzle-studio can run this same image rather than building the
-    # Dockerfile a second time.
     image: civil-app
     build:
       context: .
       dockerfile: Dockerfile
       args:
-        # Defaults to obscura-rs, unchanged from before this existed. Set
-        # OBFUSCATE_ENGINE=obfuscatti on the host before `compose build`/`up`
-        # to opt into misc/obfuscatti instead -- see Dockerfile.
+        # Set OBFUSCATE_ENGINE to obfuscatti or obfuscatti-shared on the host
+        # before `compose build` or `compose up` to use the native addon.
         OBFUSCATE_ENGINE: "${OBFUSCATE_ENGINE:-obscura}"
+        # Inlined into the client by the Vite build (see Dockerfile).
+        PUBLIC_POSTHOG_KEY: "${PUBLIC_POSTHOG_KEY:-}"
     restart: unless-stopped
     depends_on:
       postgres:
@@ -71,6 +70,7 @@ services:
       CLASSLINK_CLIENT_ID: ${CLASSLINK_CLIENT_ID:-}
       CLASSLINK_CLIENT_SECRET: ${CLASSLINK_CLIENT_SECRET:-}
       IBOSS_SECURITY_KEY: ${IBOSS_SECURITY_KEY}
+      PUBLIC_POSTHOG_KEY: ${PUBLIC_POSTHOG_KEY}
       CHII_DOMAIN: ${CHII_DOMAIN:-}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:9876/health 2>/dev/null || exit 1"]
@@ -79,30 +79,26 @@ services:
       retries: 3
       start_period: 30s
 
-  # Reuses the app image, which already carries drizzle-kit. It used to build
-  # the same Dockerfile itself, in parallel with app, so every `up --build`
-  # paid for two full builds: twice the time, twice the memory in the Podman
-  # VM, and twice the layers left behind on its disk. `never` because the
-  # image only ever comes from app's build, not from a registry.
   drizzle-studio:
-    image: civil-app
-    pull_policy: never
+    build:
+      context: .
+      dockerfile: misc/database/Dockerfile.studio
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
     ports:
-      - "4983:4983"
+      - "127.0.0.1:4983:4983"
     environment:
       DATABASE_URL: postgresql://civil:${DB_PASSWORD}@postgres:5432/civil
-    command: ["sh", "-c", "bun run db:studio"]
 
 # Postgres and Redis own their storage through named volumes rather than host
 # bind mounts. Both need to chown/chmod their data directory (Postgres refuses
 # to start unless it is 0700 and owned by the server user), which a bind mount
-# backed by a Windows path cannot support -- under Podman on Windows the host
-# directory reaches the VM as drvfs and chmod fails with EPERM. Named volumes
-# live on the VM's Linux filesystem, so this works the same on every platform.
+# backed by a Windows path cannot support -- under a WSL2 engine on Windows
+# (Kiri, and Podman before it) the host directory reaches the VM as drvfs and
+# chmod fails with EPERM. Named volumes live on the VM's Linux filesystem, so
+# this works the same on every platform.
 # Use `bun run db:studio` or pg_dump to get at the data, not the host filesystem.
 volumes:
   postgres-data:

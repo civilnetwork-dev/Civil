@@ -37,8 +37,8 @@ const lag = createVar();
 export const depth = style({
     vars: { [lag]: "30ms" },
     color: `color-mix(in oklab, currentColor 38%, ${vars.color.basalt})`,
-    stroke: "currentColor",
-    strokeWidth: 1,
+    // A heavier copy of the stroke, sunk toward basalt: the solid's side.
+    strokeWidth: 2.3,
     transform: "translate(0.45px, 0.7px)",
 });
 
@@ -86,102 +86,6 @@ for (const [layer, transform] of lifts) {
 /* -------------------------------------------------------------------- */
 /* Gestures                                                              */
 /* -------------------------------------------------------------------- */
-
-/** A closed path through `points`, in the 16-unit grid. */
-const poly = (...points: number[][]) =>
-    `M${points.map(p => p.map(v => +v.toFixed(3)).join(" ")).join("L")}Z`;
-
-// The verdict tile, shared by the check and the unknown socket.
-const TILE = "M6 2L14 2L14 14L2 14L2 6C2 3.791 3.791 2 6 2Z";
-
-/**
- * The close X's two bars turned `deg` toward each other about the centre,
- * each still knocking out the rhombus where they cross, so the diamond
- * stretches to a slit as the blades close. Corner order matches the paths in
- * components/icons, which `d` needs to tween point by point.
- */
-const shear = (deg: number, bar: 1 | 2) => {
-    const half = Math.PI / 4 - (deg * Math.PI) / 180;
-    const turn = bar === 1 ? half : -half;
-    const [ux, uy] = [Math.cos(turn), Math.sin(turn)];
-    const corner = ([s, k]: number[]) => [
-        8 + s * 6.2225 * ux - k * 1.2007 * uy,
-        8 + s * 6.2225 * uy + k * 1.2007 * ux,
-    ];
-    const ends =
-        bar === 1
-            ? [
-                  [-1, -1],
-                  [1, -1],
-                  [1, 1],
-                  [-1, 1],
-              ]
-            : [
-                  [1, 1],
-                  [-1, 1],
-                  [-1, -1],
-                  [1, -1],
-              ];
-    const [across, along] = [1.2007 / Math.cos(half), 1.2007 / Math.sin(half)];
-    return (
-        poly(...ends.map(corner)) +
-        poly([8, 8 - across], [8 - along, 8], [8, 8 + across], [8 + along, 8])
-    );
-};
-
-/**
- * The check tile with its tick knocked out `t` of the way along the stroke:
- * 0 to 1 down the short arm, 1 to 2 up the long one.
- */
-const tick = (t: number) => {
-    const lerp = (p: number[], q: number[], k: number) =>
-        p.map((v, i) => v + (q[i] - v) * k);
-    const [a, b] = [
-        [5.272, 7.628],
-        [3.928, 8.972],
-    ];
-    const low = lerp(b, [7.1, 12.144], Math.min(t, 1));
-    const high = lerp(a, [7.1, 9.456], Math.min(t, 1));
-    const long = Math.max(t - 1, 0);
-    return (
-        TILE +
-        poly(
-            a,
-            b,
-            low,
-            lerp(low, [12.272, 6.972], long),
-            lerp(high, [10.928, 5.628], long),
-            high,
-        )
-    );
-};
-
-/** The unknown verdict's empty socket, opened to the given box. */
-const socket = (from: number, to: number) =>
-    TILE + poly([from, from], [from, to], [to, to], [to, from]);
-
-/**
- * A bookmark ribbon whose tails end at `tail` and whose notch rises to
- * `notch`. The outline's inner edge keeps the same wall all round.
- */
-const ribbon = (tail: number, notch: number, inside = "") =>
-    `M6 2L12 2L12 ${tail}L8 ${notch}L4 ${tail}L4 4C4 2.895 4.895 2 6 2Z${inside}`;
-const ribbons = {
-    bookmark: () => "M6.4 5L6.4 6.5L9.6 6.5L9.6 5Z",
-    "bookmark-filled": () => "",
-    "bookmark-outline": (tail: number, notch: number) =>
-        `M6 3.6C5.779 3.6 5.6 3.779 5.6 4L5.6 ${+(tail - 3.329).toFixed(3)}L8 ${+(notch - 2.049).toFixed(3)}L10.4 ${+(tail - 3.329).toFixed(3)}L10.4 3.6Z`,
-};
-// The trap loads (tails stretch, notch deepens), snaps shut, and eases open,
-// while the ribbon swings from its top edge.
-const FLUTTER: [string, number, number, string][] = [
-    ["0%", 14, 10.8, "none"],
-    ["28%", 15.2, 9.2, "skewX(-7deg)"],
-    ["46%", 13, 12.9, "skewX(5deg)"],
-    ["66%", 14.5, 10, "skewX(-2deg)"],
-    ["84%", 13.8, 11.2, "skewX(1deg)"],
-    ["100%", 14, 10.8, "none"],
-];
 
 type Frames = Record<string, CSSProperties>;
 
@@ -271,17 +175,15 @@ const gestures: Record<string, Record<string, Gesture>> = {
         ]),
     ),
     close: Object.fromEntries(
-        ([1, 2] as const).map(bar => [
-            String(bar),
+        ([1, -1] as const).map((dir, i) => [
+            String(i + 1),
             {
                 ms: 620,
-                frames: {
-                    "0%": { d: `path("${shear(0, bar)}")` },
-                    "30%": { d: `path("${shear(28, bar)}")` },
-                    "56%": { d: `path("${shear(-10, bar)}")` },
-                    "78%": { d: `path("${shear(4, bar)}")` },
-                    "100%": { d: `path("${shear(0, bar)}")` },
-                },
+                frames: at({
+                    "30%": `rotate(${28 * dir}deg) scale(0.92)`,
+                    "56%": `rotate(${-10 * dir}deg)`,
+                    "78%": `rotate(${4 * dir}deg)`,
+                }),
             },
         ]),
     ),
@@ -319,7 +221,7 @@ const gestures: Record<string, Record<string, Gesture>> = {
     ),
     lock: {
         "1": {
-            origin: "5.4px 6.5px",
+            origin: "5.25px 5.7px",
             ms: 700,
             frames: at({
                 "22%": "translateY(-1.8px) rotate(0deg)",
@@ -374,32 +276,34 @@ const gestures: Record<string, Record<string, Gesture>> = {
     ),
     // The tick wipes and draws itself again, and the tile settles on it.
     check: {
+        // The tile pulses as the tick lands; the tick (pathLength 1) wipes
+        // out from its start and redraws.
         "1": {
             ms: 760,
+            frames: at({ "74%": "scale(1)", "86%": "scale(1.08)" }),
+        },
+        "2": {
+            ms: 760,
             frames: {
-                "0%": { d: `path("${tick(2)}")` },
-                "12%": { d: `path("${tick(0)}")` },
-                "40%": { d: `path("${tick(1)}")` },
-                "74%": { d: `path("${tick(2)}")`, transform: "scale(1)" },
-                "86%": { transform: "scale(1.08)" },
-                "100%": { d: `path("${tick(2)}")`, transform: "scale(1)" },
+                "0%": { strokeDasharray: 1, strokeDashoffset: 0 },
+                "12%": { strokeDasharray: 1, strokeDashoffset: 1 },
+                "74%": { strokeDasharray: 1, strokeDashoffset: 0 },
+                "100%": { strokeDasharray: 1, strokeDashoffset: 0 },
             },
         },
     },
     socket: {
-        "1": {
-            frames: {
-                "0%": { d: `path("${socket(5.5, 10.5)}")` },
-                "30%": { d: `path("${socket(7.4, 8.6)}")` },
-                "58%": { d: `path("${socket(4.8, 11.2)}")` },
-                "80%": { d: `path("${socket(5.7, 10.3)}")` },
-                "100%": { d: `path("${socket(5.5, 10.5)}")` },
-            },
+        "2": {
+            frames: at({
+                "30%": "scale(0.3)",
+                "58%": "scale(1.15)",
+                "80%": "scale(0.96)",
+            }),
         },
     },
     alert: {
         "1": {
-            origin: "8px 13.9px",
+            origin: "8px 13.35px",
             ms: 700,
             frames: at({
                 "15%": "rotate(-10deg)",
@@ -423,22 +327,21 @@ const gestures: Record<string, Record<string, Gesture>> = {
             frames: at({ "100%": "rotate(360deg)" }),
         },
     },
+    // The ribbon loads (tails stretch), snaps, and eases open, swinging
+    // from its top edge.
     ...Object.fromEntries(
-        Object.entries(ribbons).map(([name, inside]) => [
+        ["bookmark", "bookmark-filled", "bookmark-outline"].map(name => [
             name,
             {
                 "1": {
-                    origin: "8px 2px",
+                    origin: "8px 2.5px",
                     ms: 700,
-                    frames: Object.fromEntries(
-                        FLUTTER.map(([k, tail, notch, transform]) => [
-                            k,
-                            {
-                                d: `path("${ribbon(tail, notch, inside(tail, notch))}")`,
-                                transform,
-                            },
-                        ]),
-                    ),
+                    frames: at({
+                        "28%": "skewX(-7deg) scaleY(1.08)",
+                        "46%": "skewX(5deg) scaleY(0.9)",
+                        "66%": "skewX(-2deg) scaleY(1.03)",
+                        "84%": "skewX(1deg) scaleY(0.99)",
+                    }),
                 },
             },
         ]),
@@ -448,7 +351,7 @@ const gestures: Record<string, Record<string, Gesture>> = {
             frames: at({ "30%": "rotate(-5deg)", "58%": "rotate(1.5deg)" }),
         },
         "2": {
-            origin: "11.77px 9.32px",
+            origin: "12.65px 8.8px",
             ms: 680,
             frames: at({
                 "30%": "translate(1.6px, -1.1px) rotate(28deg)",
@@ -463,7 +366,7 @@ const gestures: Record<string, Record<string, Gesture>> = {
     },
     trash: {
         "1": {
-            origin: "13px 3.4px",
+            origin: "13.5px 4.6px",
             ms: 720,
             frames: at({
                 "26%": "translateY(-1.2px) rotate(-26deg)",
@@ -473,7 +376,7 @@ const gestures: Record<string, Record<string, Gesture>> = {
             }),
         },
         "2": {
-            origin: "8px 14.25px",
+            origin: "8px 13.6px",
             ms: 720,
             frames: at({ "50%": "scaleY(0.94)", "70%": "scaleY(1.02)" }),
         },
@@ -515,10 +418,10 @@ const gestures: Record<string, Record<string, Gesture>> = {
     ...Object.fromEntries(
         (
             [
-                ["panel-top", "8px 2px", "scaleY"],
-                ["panel-bottom", "8px 14px", "scaleY"],
-                ["panel-left", "2px 8px", "scaleX"],
-                ["panel-right", "14px 8px", "scaleX"],
+                ["panel-top", "8px 2.5px", "scaleY"],
+                ["panel-bottom", "8px 13.5px", "scaleY"],
+                ["panel-left", "2.5px 8px", "scaleX"],
+                ["panel-right", "13.5px 8px", "scaleX"],
             ] as const
         ).map(([name, origin, scale]) => [
             name,
@@ -545,7 +448,7 @@ const gestures: Record<string, Record<string, Gesture>> = {
             }),
         },
         "2": {
-            origin: "8px 14.13px",
+            origin: "8px 13.25px",
             ms: 680,
             frames: at({
                 "18%": "scaleY(0.6)",

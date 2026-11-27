@@ -54,6 +54,13 @@ pnpm-workspace.yaml
 # Cargo Necessary Excludes
 target/
 
+# The browser Wisp engine's build (bun run build:wisp-browser), the Isolated
+# Web App bundles, and the development key that signs them when no
+# IWA_SIGNING_KEY is set: a private key, never committed
+misc/wisp/browser/wisp.wasm
+*.swbn
+.iwa-dev-key.pem
+
 # Zig Necessary Excludes
 .zig-cache/
 zig-out/

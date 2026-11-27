@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { getClassLinkConfig, validateEnv } from "../env";
+import { getClassLinkConfig } from "../env";
 import { classLinkAvailable, classLinkProvider } from "./classlink";
 
 const configured = {
@@ -39,6 +39,7 @@ async function profile(overrides: Record<string, unknown> = {}) {
     return classLinkProvider(config).getUserInfo!({
         idToken: token({
             iss: config.issuer,
+            aud: config.clientId,
             sub: "subject",
             email: "student@school.example",
             ...overrides,
@@ -52,7 +53,7 @@ describe("ClassLink configuration", () => {
         vi.stubEnv("CLASSLINK_CLIENT_ID", "");
         vi.stubEnv("CLASSLINK_CLIENT_SECRET", "");
         try {
-            expect(() => validateEnv()).toThrow(
+            expect(() => getClassLinkConfig()).toThrow(
                 "ClassLink requires all configuration variables",
             );
         } finally {

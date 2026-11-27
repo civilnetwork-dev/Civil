@@ -6,6 +6,7 @@ import devtoolsJson from "@silvenon/vite-plugin-devtools-json";
 import solid from "@solidjs/vite-plugin";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { vanillaExtractPlugin as vanillaExtract } from "@vanilla-extract/vite-plugin";
+import { varlockVitePlugin } from "@varlock/vite-integration";
 import browserslist from "browserslist";
 import { browserslistToTargets } from "lightningcss";
 import { rolldown } from "rolldown";
@@ -14,6 +15,7 @@ import { defineConfig } from "vite";
 import { BLOCK_AI_ALLOW_REST, robots } from "vite-plugin-robots-ts";
 import { sitemap } from "vite-plugin-sitemap-ts";
 
+import { civilIsolatedWebApp } from "./misc/vite/isolatedWebApp.ts";
 import { obfuscateAssets } from "./misc/vite/obfuscateAssets.ts";
 
 const cssTargets = browserslistToTargets(
@@ -111,6 +113,27 @@ function devMissingFile404(): Plugin {
     };
 }
 
+/**
+ * The Varlock plugin inlines every `ENV.X` the client reads, which leaves
+ * `varlock/env` imported for nothing: its runtime (about 40 kB of source)
+ * shipped in entry-client. Side-effect free in the client build only, so the
+ * unused import drops; the SSR build keeps the init import Varlock injects,
+ * and a binding the client still used would keep the module.
+ */
+function clientVarlockEnvPure(): Plugin {
+    return {
+        name: "civil-client-varlock-env-pure",
+        apply: "build",
+        transform(_code, id) {
+            if (
+                this.environment.name === "client" &&
+                id.replaceAll("\\", "/").includes("/node_modules/varlock/")
+            )
+                return { moduleSideEffects: false };
+        },
+    };
+}
+
 const routeFiles = glob("src/routes/*.tsx").filter(
     f => !basename(f).startsWith("_"),
 );
@@ -202,6 +225,12 @@ function sitemapRoutes() {
 
 function plugins() {
     return [
+        // Validates and inlines env from src/.env.schema, which picks only the
+        // client's items from the root schema: the server's secrets are not
+        // needed for `bunx vite` or the Docker build stage. The SSR handler
+        // reads the rest at runtime, from the ENV run.ts loaded.
+        varlockVitePlugin({ rootDir: resolve(import.meta.dirname, "src") }),
+        clientVarlockEnvPure(),
         civilExtShimPlugin(),
         tanstackRouter({ target: "solid", autoCodeSplitting: true }),
         devMissingFile404(),
@@ -223,6 +252,8 @@ function plugins() {
         }),
         devtoolsJson(),
         obfuscateAssets(),
+        // `bun run build:iwa` packs the build as an Isolated Web App, last
+        ...(process.env.IWA ? [civilIsolatedWebApp()] : []),
     ];
 }
 

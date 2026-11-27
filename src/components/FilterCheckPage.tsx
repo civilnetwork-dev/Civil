@@ -11,15 +11,14 @@ import {
     Show,
 } from "solid-js";
 
-import { IconLoaderDots, IconSearch } from "~/components/icons";
+import { IconCheck, IconLoaderDots, IconSearch } from "~/components/icons";
 import Anno from "~/components/schematic/Anno";
 import Rule from "~/components/schematic/Rule";
 import Sheet from "~/components/schematic/Sheet";
 import TitleBlock from "~/components/schematic/TitleBlock";
-import Unfold from "~/components/schematic/Unfold";
+import { isProductionHost } from "~/lib/analytics";
 import {
     FILTER_CONFIGS,
-    FILTER_NAMES,
     type FilterConfig,
     type FilterResult,
     type FilterStatus,
@@ -225,8 +224,6 @@ function hostnameOf(rawUrl: string) {
     }
 }
 
-const isProd = () => window.location.host === "civil.quartinal.me";
-
 function settledResults(
     settled: PromiseSettledResult<FilterResult>[],
     configs: [string, FilterConfig][],
@@ -234,7 +231,7 @@ function settledResults(
     return settled.map((r, i) => {
         if (r.status === "fulfilled") return r.value;
         const [key, config] = configs[i]!;
-        if (isProd()) {
+        if (isProductionHost()) {
             window.posthog?.captureException(
                 new Error(`filter_check_rejected: ${key}`),
                 { extra: { filter: key, reason: r.reason } },
@@ -273,7 +270,7 @@ async function runFilterCheck(
         ? req.email.split("@")[1]
         : undefined;
 
-    if (isProd())
+    if (isProductionHost())
         window.posthog?.capture("filter_check_submitted", {
             url_hostname: urlHostname,
             email_domain: emailDomain,
@@ -296,7 +293,7 @@ async function runFilterCheck(
     const durationMs = Date.now() - startMs;
 
     const mapped = settledResults(settled, req.configs);
-    if (isProd()) reportCompleted(mapped, urlHostname, durationMs);
+    if (isProductionHost()) reportCompleted(mapped, urlHostname, durationMs);
     return mapped;
 }
 
@@ -544,67 +541,94 @@ function TitleActions(props: { rescanning: boolean; onRescan: () => void }) {
     );
 }
 
-function ManualFilters(props: {
-    selected: string[];
+/**
+ * The vendors Civil can check, as the house filter chips, for what detection
+ * can't see: a network gateway, or every filter when detection finds none.
+ * Vendors without a checker aren't offered (choosing one could only add a
+ * "Can't check" note), and neither are the ones detection already found.
+ */
+function FilterChoices(props: {
+    detected: string[];
+    chosen: string[];
     onChange: (keys: string[]) => void;
 }) {
+    const choices = createMemo(() => {
+        const found = new Set(
+            activeConfigsOf(props.detected).map(([key]) => key),
+        );
+        return Object.keys(FILTER_CONFIGS).filter(key => !found.has(key));
+    });
     const toggle = (key: string) =>
         props.onChange(
-            props.selected.includes(key)
-                ? props.selected.filter(value => value !== key)
-                : [...props.selected, key],
+            props.chosen.includes(key)
+                ? props.chosen.filter(value => value !== key)
+                : [...props.chosen, key],
         );
     return (
-        <Unfold
-            label="Choose filters"
-            summary={<span aria-hidden="true">Choose filters</span>}
-        >
-            <p class={schematic.lede}>
-                Choose a vendor when automatic detection is unavailable. Manual
-                choices do not mean an extension is installed. Some vendors
-                cannot provide a site verdict.
+        <Show when={choices().length > 0}>
+            <p class={s.choiceNote}>
+                {props.detected.length > 0
+                    ? "Add any others your school uses."
+                    : "None detected. Choose the filters your school uses."}
             </p>
-            <div class={schematic.chips}>
-                <For each={Object.keys({ ...FILTER_CONFIGS, ...FILTER_NAMES })}>
+            <div
+                class={[schematic.chips, s.choices]}
+                role="group"
+                aria-label="Filters to check"
+            >
+                <For each={choices()}>
                     {key => (
                         <button
                             type="button"
-                            class={schematic.chip}
+                            class={[schematic.chip, s.choice]}
                             aria-pressed={
-                                props.selected.includes(key) ? "true" : "false"
+                                props.chosen.includes(key) ? "true" : "false"
                             }
                             onClick={() => toggle(key)}
                         >
-                            {FILTER_CONFIGS[key]?.name ??
-                                prettifyFilterName(key)}
+                            <Show when={props.chosen.includes(key)}>
+                                <IconCheck size={12} class={s.choiceMark} />
+                            </Show>
+                            {FILTER_CONFIGS[key]!.name}
                         </button>
                     )}
                 </For>
             </div>
-        </Unfold>
+        </Show>
     );
 }
 
-function DetectedFilters(props: { detected: string[]; selected: string[] }) {
+function NetworkFilters(props: {
+    detected: string[];
+    chosen: string[];
+    onChange: (keys: string[]) => void;
+}) {
     const unsupported = createMemo(() =>
-        [...new Set([...props.detected, ...props.selected])].filter(
-            f => !findFilterConfig(f),
-        ),
+        props.detected.filter(f => !findFilterConfig(f)),
     );
     return (
         <>
             <Rule label="Filters on this network" />
-            <div class={s.specimenRow}>
-                <Show
-                    when={props.detected.length > 0}
-                    fallback={
-                        <Anno muted>
-                            Automatic detection is unavailable or found no
-                            supported extension. Choose filters below to check
-                            them.
-                        </Anno>
-                    }
-                >
+            <div class={s.network}>
+                <DetectedFilters
+                    detected={props.detected}
+                    unsupported={unsupported()}
+                />
+                <FilterChoices
+                    detected={props.detected}
+                    chosen={props.chosen}
+                    onChange={props.onChange}
+                />
+            </div>
+        </>
+    );
+}
+
+function DetectedFilters(props: { detected: string[]; unsupported: string[] }) {
+    return (
+        <>
+            <Show when={props.detected.length > 0}>
+                <div class={s.specimenRow}>
                     <For each={props.detected} keyed={false}>
                         {f => (
                             <span class={s.specimenChip}>
@@ -612,12 +636,12 @@ function DetectedFilters(props: { detected: string[]; selected: string[] }) {
                             </span>
                         )}
                     </For>
-                </Show>
-            </div>
+                </div>
+            </Show>
 
-            <Show when={unsupported().length > 0}>
+            <Show when={props.unsupported.length > 0}>
                 <div class={s.unsupported}>
-                    <For each={unsupported()} keyed={false}>
+                    <For each={props.unsupported} keyed={false}>
                         {f => (
                             <Anno muted>
                                 Can't check {prettifyFilterName(f())} yet
@@ -743,11 +767,11 @@ export default function FilterCheckPage() {
                     address to check.
                 </p>
 
-                <DetectedFilters
+                <NetworkFilters
                     detected={filters.detectedFilters()}
-                    selected={manual()}
+                    chosen={manual()}
+                    onChange={setManual}
                 />
-                <ManualFilters selected={manual()} onChange={setManual} />
 
                 <FilterCheckForm
                     needsEmail={needsEmail()}

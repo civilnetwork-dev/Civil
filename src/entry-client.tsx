@@ -1,7 +1,9 @@
 // @refresh reload
 import { hydrate } from "@solidjs/web";
+import { ENV } from "varlock/env";
 
 import { extensionsSyncExternalKeys } from "~/api/extensions";
+import { isProductionHost } from "~/lib/analytics";
 import { onLsChange } from "~/lib/reactiveStorage";
 import { getSetting, needsSetup, SETTINGS } from "~/lib/settings";
 
@@ -83,7 +85,7 @@ window.addEventListener("unhandledrejection", e => {
  */
 let analyticsStarted = false;
 
-async function applyAnalytics(): Promise<void> {
+async function applyAnalytics(token: string): Promise<void> {
     if (!getSetting("analytics") && !analyticsStarted) return;
     const { default: posthog } = await import("posthog-js");
     if (!getSetting("analytics")) {
@@ -105,19 +107,22 @@ async function applyAnalytics(): Promise<void> {
         // An overlapping call may have started PostHog during the await.
         if (!analyticsStarted) {
             analyticsStarted = true;
-            startPostHog(posthog);
+            startPostHog(posthog, token);
         }
     }
     // An opt-out persists in PostHog's own storage across visits.
     if (posthog.has_opted_out_capturing()) posthog.opt_in_capturing();
 }
 
-function startPostHog(posthog: typeof import("posthog-js").default): void {
+function startPostHog(
+    posthog: typeof import("posthog-js").default,
+    token: string,
+): void {
     // Capture goes through a same-origin path this app proxies to PostHog, so
     // ad blockers cannot tell it from any other app request. The path must
     // match POSTHOG_PROXY_PREFIX in misc/analytics/posthogProxy.ts. ui_host
     // keeps toolbar and links pointing at the real PostHog UI.
-    posthog.init("phc_s9hZNR8XnWnFGHTCSJEZv79HL4hiFqCiRrVXKVboAU2f", {
+    posthog.init(token, {
         api_host: `${window.location.origin}/api/relay`,
         ui_host: "https://us.posthog.com",
         defaults: "2026-08-30",
@@ -163,12 +168,15 @@ function startPostHog(posthog: typeof import("posthog-js").default): void {
 // A proxied path (/~/...) loads this document only when the service worker
 // missed it and NotFound is about to reload. Its URL encodes the site and
 // search the student visited, which PostHog recorded as $current_url.
+// The build inlines the token from .env.schema; production requires it.
+const posthogToken = ENV.PUBLIC_POSTHOG_KEY;
 if (
-    window.location.host === "civil.quartinal.me" &&
+    posthogToken &&
+    isProductionHost() &&
     !window.location.pathname.startsWith("/~/")
 ) {
-    await applyAnalytics();
-    onLsChange(SETTINGS.analytics.key, () => void applyAnalytics());
+    await applyAnalytics(posthogToken);
+    onLsChange(SETTINGS.analytics.key, () => void applyAnalytics(posthogToken));
 }
 
 // The entry is an async module, so a cached copy can run while the server's

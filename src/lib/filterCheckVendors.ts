@@ -174,7 +174,7 @@ export function findFilterConfig(name: string): [string, FilterConfig] | null {
 
 /** Detected filter IDs (misc/config/service/filterDetect.ts) whose vendor
  *  spells its name in a way splitting the camelCase can't recover. */
-export const FILTER_NAMES: Record<string, string> = {
+const FILTER_NAMES: Record<string, string> = {
     goguardian: "GoGuardian",
     fortiguard: "FortiGuard",
     contentkeeper: "ContentKeeper",

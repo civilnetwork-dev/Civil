@@ -121,3 +121,24 @@ describe("SetupPage with earlier choices", () => {
         unmount();
     });
 });
+
+it("takes a double-click on Next as one step", async () => {
+    const { container, unmount } = renderSolid(() => <SetupPage />);
+    const click = (text: string, detail: number) =>
+        buttonNamed(container, text).dispatchEvent(
+            new MouseEvent("click", { bubbles: true, detail }),
+        );
+    buttonNamed(container, "Set up Civil").click();
+    await vi.waitFor(() =>
+        expect(container.textContent).toContain("Step 1 of 5"),
+    );
+    click("Next", 1);
+    await vi.waitFor(() =>
+        expect(container.textContent).toContain("Step 2 of 5"),
+    );
+    // The second click of the pair lands on the new step's Next.
+    click("Next", 2);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(container.textContent).toContain("Step 2 of 5");
+    unmount();
+});

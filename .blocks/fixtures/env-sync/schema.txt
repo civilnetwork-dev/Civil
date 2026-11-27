@@ -1,0 +1,18 @@
+# @defaultSensitive=true @defaultRequired=false
+# ---
+
+# @required @type=url
+DATABASE_URL=
+
+# @required
+REDIS_URL=
+
+# Signs sessions.
+# @required @type=string(minLength=32)
+BETTER_AUTH_SECRET=
+
+# @public @required=forEnv(production)
+PUBLIC_POSTHOG_KEY=
+
+# @public @type=port
+PORT=9876

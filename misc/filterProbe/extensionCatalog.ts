@@ -13,7 +13,7 @@ const ADDITIONAL_EXTENSIONS: ExtensionEntry[] = [
         id: "dbpnkcjkchadgbgihmmolkjcgjkodoaf",
         updateUrl:
             "https://hawkeye-extensions.talon-sec.com/crx/iopqrweunlsadkfcmvkfdhsja?prodchannel=stable",
-        source: "crx",
+        source: "manifest",
     },
     {
         folder: "dyknowCloud",

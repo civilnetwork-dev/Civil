@@ -1,0 +1,4 @@
+# Varlock loads the .env files (.env.schema says how), so Bun must not inject
+# them first: a value Bun injected outranks every file Varlock layers, and Bun
+# would pass an encrypted varlock(...) value through undecrypted.
+env = false

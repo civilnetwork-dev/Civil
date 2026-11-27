@@ -1,0 +1,9 @@
+This Wisp engine ports parts of finalwisp (https://github.com/theogbob/finalwisp),
+modified for an engine that a Node.js or Bun process embeds: src/ws.rs, src/ext.rs,
+src/policy.rs, the URL rules of src/upstream.rs and the getaddrinfo lookup of
+src/dns.rs, plus finalwisp's option names, close reasons and limits throughout.
+
+finalwisp
+Copyright 2026 theogbob
+
+Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE).

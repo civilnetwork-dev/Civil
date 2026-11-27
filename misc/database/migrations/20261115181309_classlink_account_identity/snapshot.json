@@ -1,0 +1,56 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "44f041ac-931c-4cbd-a9db-f953efebcf29",
+  "prevIds": [
+    "021de693-439c-459e-ad0a-4e7beb8b8395"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "accounts",
+        "accounts_classlink_identity_idx"
+      ],
+      "writes": [
+        "s|idx|public.accounts_classlink_identity_idx",
+        "n|idx|public.accounts_classlink_identity_idx",
+        "e|idx|public.accounts_classlink_identity_idx",
+        "n|rel|public.accounts_classlink_identity_idx"
+      ],
+      "reads": [
+        "n|tbl|public.accounts",
+        "n|sch|public",
+        "n|col|public.accounts.account_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounts",
+        "name": "accounts_classlink_identity_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "account_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"provider_id\" = 'classlink'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

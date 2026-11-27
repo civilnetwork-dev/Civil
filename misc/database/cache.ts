@@ -1,9 +1,8 @@
 import { decode, encode } from "@msgpack/msgpack";
 import Redis from "ioredis";
+import { ENV } from "varlock/env";
 
-import { requireEnv } from "../env";
-
-export const redis = new Redis(requireEnv("REDIS_URL"), {
+export const redis = new Redis(ENV.REDIS_URL, {
     lazyConnect: true,
     enableOfflineQueue: false,
     maxRetriesPerRequest: 2,

@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 
 import { type AppEnv, clientIp } from "../../http";
-import { posthog } from "../posthog";
+import { captureEvent } from "../posthog";
 
 /** Records one failed vendor check against the visitor's address. */
 export function captureFilterError(
@@ -11,7 +11,7 @@ export function captureFilterError(
     error: { type: string; message: string },
     properties: Record<string, unknown> = {},
 ): void {
-    posthog.capture({
+    captureEvent(c, {
         distinctId: clientIp(c) ?? "unknown",
         event: "filter_error",
         properties: {

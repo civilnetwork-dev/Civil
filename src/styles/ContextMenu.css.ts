@@ -1,6 +1,6 @@
-import { globalStyle, keyframes, style } from "@vanilla-extract/css";
+import { globalStyle, style } from "@vanilla-extract/css";
 
-import { blend, edge, PLATE, ROW_LIFT, SHADE } from "./material.css";
+import { blend, edge, PLATE, ROW_LIFT, SHADE, UNSPOOL } from "./material.css";
 import { FONT_SANS } from "./schematic.css";
 import { vars } from "./theme.css";
 
@@ -9,11 +9,6 @@ import { vars } from "./theme.css";
  * inset rows that lift under the pointer. Rows are left-aligned on a fixed
  * icon gutter so labels line up whether or not a row carries a glyph.
  */
-
-const menuIn = keyframes({
-    from: { opacity: 0, transform: "translateY(-6px) scale(0.98)" },
-    to: { opacity: 1, transform: "translateY(0) scale(1)" },
-});
 
 export const iframeCover = style({
     position: "fixed",
@@ -38,8 +33,9 @@ export const menu = style(
         zIndex: 9999,
         width: "220px",
         transformOrigin: "top left",
-        animation: `${menuIn} 0.16s cubic-bezier(0.22, 1, 0.36, 1) both`,
-        animationDuration: "0.16s",
+        // Opened at the pointer, so no trigger wears the bar: the menu unspools
+        // from its top left corner alone (material.css.ts).
+        animation: UNSPOOL.left,
     }),
 );
 

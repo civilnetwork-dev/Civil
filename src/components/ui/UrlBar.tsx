@@ -10,7 +10,12 @@ import {
     IconRefresh,
     IconSearch,
 } from "~/components/icons";
-import { displayUrl, isProbablyUrl, WS_URL } from "~/lib/browserHelpers";
+import {
+    displayUrl,
+    isProbablyUrl,
+    type SuggestionSocket,
+    suggestionSocket,
+} from "~/lib/browserHelpers";
 import { resolveUrl } from "~/lib/browserUrls";
 import { getSetting } from "~/lib/settings";
 import type { CivilHistoryEntry } from "~/types";
@@ -30,11 +35,11 @@ interface UrlBarProps {
 }
 
 function useSuggestionSocket(onList: (list: string[]) => void) {
-    let ws: WebSocket | null = null;
+    let ws: SuggestionSocket | null = null;
 
     const open = () => {
         if (ws && ws.readyState === WebSocket.OPEN) return;
-        ws = new WebSocket(WS_URL);
+        ws = suggestionSocket();
         ws.onmessage = ev => {
             try {
                 const { suggestions: list } = JSON.parse(ev.data);

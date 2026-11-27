@@ -27,16 +27,14 @@ export const loadingContainer = style(
 /* -------------------------------------------------------------------- */
 
 /**
- * The loading screen is the favicon, animated: the stone stands still and
- * traffic crosses its lit door.
+ * The loading screen is the favicon, animated: the filter's block stands
+ * still and traffic runs along the route that bends round it.
  *
- * The nodes are painted **after** the door's light and **before** the stone, so
- * the stone's own material occludes them and they surface only in the door:
- * the occlusion is paint order, not a clip path or a mask. Each node leaves
- * from behind the left pier, crosses the light as a silhouette and goes behind
- * the right pier, which is what "through the wall" looks like when you draw
- * it. The nodes run at the height of the third course, between two joints, so
- * the joints never show a node passing behind the stone.
+ * The nodes are painted **after** the route and **before** the block: paint
+ * order, not a clip path or a mask. Each node fades in past the route's
+ * bottom-left bend, runs the length of the bottom arm as a basalt silhouette
+ * and fades out at its end, which is what "round the block and on" looks
+ * like when you draw it.
  *
  * What this replaced, in order: a Lottie canvas playing artwork from the retired
  * design through a WASM player and a network fetch, a strata core log that was
@@ -52,11 +50,13 @@ export const loadingContainer = style(
  * DESIGN.md forbids motion at rest or on a timer. A loader is the explicit
  * exception: progress must be conveyed.
  */
+// Traffic leaves the bend and runs out along the route's bottom arm, 4 to
+// 15, fading in past the corner and out at the arm's end.
 const cross = keyframes({
-    // Hidden behind the left pier, which spans 2 → 6.
-    "0%": { transform: "translateX(0)" },
-    // Hidden behind the right pier, 10 → 14, having crossed the door between.
-    "100%": { transform: "translateX(9.5px)" },
+    "0%": { transform: "translateX(0)", opacity: 0 },
+    "14%": { opacity: 1 },
+    "86%": { opacity: 1 },
+    "100%": { transform: "translateX(9.5px)", opacity: 0 },
 });
 
 /** The mark's own 16-unit grid, blown up. */
@@ -67,12 +67,12 @@ export const loadingMark = style({
     overflow: "visible",
 });
 
-export const loadingMarkStone = style({
+export const loadingMarkBlock = style({
     fill: vars.color.firn,
 });
 
-/** The light beyond the wall, painted first so the traffic crosses it. */
-export const loadingMarkDoor = style({
+/** The route, painted first so the traffic runs over it. */
+export const loadingMarkRoute = style({
     fill: vars.color.cobalt,
 });
 
@@ -90,9 +90,9 @@ export const loadingMarkDepth = style({
  * `translateX` values in the keyframes are in the SVG's own user units, not
  * screen pixels: the element sits inside a `viewBox`, so `px` in a transform
  * resolves against the user coordinate system. That is why 9.5 carries a node
- * across most of a 16-wide mark rather than nine screen pixels.
+ * the length of the route's bottom arm rather than nine screen pixels.
  *
- * Basalt, so each node crosses the light as a silhouette. Linear, so three
+ * Basalt, so each node runs along the cobalt route as a silhouette. Linear, so three
  * staggered nodes read as one steady stream rather than three separate pulses.
  */
 export const loadingMarkNode = style({

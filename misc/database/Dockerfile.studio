@@ -1,0 +1,26 @@
+FROM oven/bun:latest AS dependencies
+WORKDIR /app
+
+COPY package.json bun.lock ./
+# Reuse Civil's locked versions and Studio command without installing app dependencies.
+RUN bun -e '\
+    const { name, dependencies, overrides, scripts } = await Bun.file("package.json").json(); \
+    const studioPackages = ["drizzle-kit", "drizzle-orm", "postgres", "varlock"]; \
+    await Bun.write("package.json", JSON.stringify({ \
+        name, overrides, \
+        dependencies: Object.fromEntries(studioPackages.map(pkg => [pkg, dependencies[pkg]])), \
+        scripts: { "db:studio": scripts["db:studio"] }, \
+    }));' \
+    && bun install --lockfile-only --offline --ignore-scripts \
+    && bun install --frozen-lockfile --production
+
+FROM oven/bun:latest
+WORKDIR /app
+
+COPY --from=dependencies /app/package.json ./
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY .env.schema bunfig.toml ./
+COPY misc/database/drizzle.config.ts misc/database/schema.ts ./misc/database/
+
+EXPOSE 4983
+CMD ["bun", "run", "db:studio"]

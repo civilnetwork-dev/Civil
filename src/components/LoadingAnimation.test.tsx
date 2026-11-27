@@ -10,9 +10,11 @@ describe("LoadingAnimation", () => {
     it("draws the mark and a stream of route nodes", () => {
         const { container, unmount } = renderSolid(() => <LoadingAnimation />);
         expect(
-            container.querySelector(`.${s.loadingMarkStone}`),
+            container.querySelector(`.${s.loadingMarkBlock}`),
         ).not.toBeNull();
-        expect(container.querySelector(`.${s.loadingMarkDoor}`)).not.toBeNull();
+        expect(
+            container.querySelector(`.${s.loadingMarkRoute}`),
+        ).not.toBeNull();
         expect(container.querySelectorAll(`.${s.loadingMarkNode}`).length).toBe(
             3,
         );
@@ -20,17 +22,16 @@ describe("LoadingAnimation", () => {
     });
 
     /**
-     * The whole idea rests on paint order. The door's light is drawn first, the
-     * nodes over it, and the stone last, so the stone's own material occludes
-     * the nodes and the traffic surfaces only in the door. Move the stone below
-     * the rects and the nodes float over the wall; move the light above them
-     * and they vanish into it: still animated, still on-palette, and
-     * meaningless.
+     * The whole idea rests on paint order. The route is drawn first, the
+     * nodes over it, and the block last, so traffic reads as running along
+     * the route, under nothing but past the filter's block. Move the route
+     * above the rects and they vanish into it: still animated, still
+     * on-palette, and meaningless.
      *
      * There is no clip path or mask holding this together, so nothing else would
      * catch the regression.
      */
-    it("paints the traffic over the light and behind the stone", () => {
+    it("paints the traffic over the route and under the block", () => {
         const { container, unmount } = renderSolid(() => <LoadingAnimation />);
         const svg = container.querySelector(`.${s.loadingMark}`);
         const kids = [...(svg?.children ?? [])];
@@ -41,16 +42,16 @@ describe("LoadingAnimation", () => {
         const lastNode = kids.findLastIndex(el =>
             el.classList.contains(s.loadingMarkNode),
         );
-        const door = kids.findIndex(el =>
-            el.classList.contains(s.loadingMarkDoor),
+        const route = kids.findIndex(el =>
+            el.classList.contains(s.loadingMarkRoute),
         );
-        const stone = kids.findIndex(el =>
-            el.classList.contains(s.loadingMarkStone),
+        const block = kids.findIndex(el =>
+            el.classList.contains(s.loadingMarkBlock),
         );
 
-        expect(door).toBeGreaterThan(-1);
-        expect(firstNode).toBeGreaterThan(door);
-        expect(stone).toBeGreaterThan(lastNode);
+        expect(route).toBeGreaterThan(-1);
+        expect(firstNode).toBeGreaterThan(route);
+        expect(block).toBeGreaterThan(lastNode);
         unmount();
     });
 });

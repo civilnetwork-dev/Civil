@@ -179,6 +179,7 @@ export async function startFlow(
             body: JSON.stringify({
                 provider: "classlink",
                 callbackURL: "/settings",
+                errorCallbackURL: "/settings",
                 disableRedirect: true,
             }),
         }),

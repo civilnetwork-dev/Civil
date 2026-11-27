@@ -1,7 +1,7 @@
 import type { Hono, MiddlewareHandler } from "hono";
 
 import { type AppEnv, clientIp } from "../http";
-import { posthog } from "./posthog";
+import { captureEvent } from "./posthog";
 
 type Domain = `${string}.${string}`;
 
@@ -150,7 +150,7 @@ export function createFilterBlockerMiddleware(options?: {
                     target.method === c.req.method,
             );
         if (blockedHost || blockedPath) {
-            posthog.capture({
+            captureEvent(c, {
                 distinctId: clientIp(c) ?? "unknown",
                 event: "filter_hostname_blocked",
                 properties: { hostname },

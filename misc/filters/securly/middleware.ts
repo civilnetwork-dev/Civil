@@ -10,20 +10,29 @@ import type { Email, Hostname } from "./broker";
 import { checkSecurlyFilter } from "./checker";
 
 async function checkSecurly(c: Context<AppEnv>) {
+    const { useremail, host, extensionId } =
+        await readJsonBody<Record<string, unknown>>(c);
+    if (
+        typeof useremail !== "string" ||
+        !useremail.trim() ||
+        typeof host !== "string" ||
+        !host.trim() ||
+        typeof extensionId !== "string" ||
+        !extensionId.trim()
+    ) {
+        return c.json(
+            { error: "useremail, host and extensionId are required." },
+            400,
+        );
+    }
+
     enableIpCaching();
-
-    const { useremail, host, extensionId } = (await readJsonBody(c)) as {
-        useremail: Email;
-        host: Hostname;
-        extensionId: string;
-    };
-
     const ipData = await lookupIp(clientIp(c) ?? "");
     const [lat, lng] = ipData?.ll ?? [0, 0];
 
     const result = await checkSecurlyFilter({
-        useremail,
-        host,
+        useremail: useremail as Email,
+        host: host as Hostname,
         extensionId,
         lat,
         lng,

@@ -19,7 +19,7 @@
  *
  * In order:
  *
- *   1. Brings up Civil's own `docker-compose.yml` stack under Podman
+ *   1. Brings up Civil's own `docker-compose.yml` stack under Kiri
  *      (postgres, redis and the app itself, built from the repo's Dockerfile)
  *      on a free host port, and waits for the app container to report
  *      healthy (dockerStack.ts). Not a bare `bun run.ts`: the compose stack
@@ -37,7 +37,7 @@
  *   4. Tears down in reverse the moment it is done: stops the compose stack,
  *      then closes the tunnel, which deletes the FreeDNS subdomain.
  *
- * Every step here needs something no CI job has by default: Podman, FreeDNS
+ * Every step here needs something no CI job has by default: Kiri, FreeDNS
  * credentials, and a cloudflared download. The captcha it solves itself, and
  * the compose stack provisions its own database and Redis rather than needing
  * either already running. So this file is the *live* runner, invoked by hand

@@ -241,13 +241,28 @@ export const advanced = style({
     boxShadow: `inset 0 1px 0 ${alpha(vars.color.firn, 5)}`,
 });
 
+// The house chevron instead of the browser's disclosure triangle, which
+// belongs to no icon in ICONS.md; flex drops Chrome's marker, the
+// -webkit- rule Safari's.
 export const advancedSummary = style({
     ...ANNO,
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
     padding: "14px 0 6px",
     color: vars.color.snowmelt,
     cursor: "pointer",
-    listStylePosition: "inside",
-    selectors: { "&:hover": { color: vars.color.firn } },
+    selectors: {
+        "&:hover": { color: vars.color.firn },
+        "&::-webkit-details-marker": { display: "none" },
+    },
+});
+
+export const advancedMark = style({
+    flexShrink: 0,
+    transform: "rotate(-90deg)",
+    transition: `transform ${DUR.lift} ${EASE.enter}`,
+    selectors: { [`${advanced}[open] &`]: { transform: "none" } },
 });
 
 /* Footer */

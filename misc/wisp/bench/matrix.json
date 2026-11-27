@@ -1,0 +1,28 @@
+{
+    "_doc": "Civil's Wisp engine against finalwisp, on the cases of finalwisp's bench/matrix.main.json. Run from a finalwisp checkout that sits beside the copy of misc/wisp (README.md).",
+    "wbench": "../../fw/bench/target/release/wbench",
+    "duration": 5,
+    "warmup": 1,
+    "port": 6001,
+    "servers": [
+        "finalwisp",
+        {
+            "name": "civil",
+            "cmd": "exec node --no-warnings {root}/../civil/bench/serve.ts {port} direct"
+        },
+        {
+            "name": "civil-front",
+            "cmd": "exec node --no-warnings {root}/../civil/bench/serve.ts {port} front"
+        }
+    ],
+    "cases": [
+        { "test": "upload", "conns": 1, "streams": 1, "size": 16384 },
+        { "test": "upload", "conns": 10, "streams": 10, "size": 16384 },
+        { "test": "download", "conns": 10, "streams": 10 },
+        { "test": "echo", "conns": 1, "streams": 1, "size": 16384 },
+        { "test": "echo", "conns": 10, "streams": 10, "size": 16384 },
+        { "test": "rr", "conns": 1, "streams": 1, "size": 64 },
+        { "test": "rr", "conns": 10, "streams": 10, "size": 64 },
+        { "test": "churn", "conns": 10, "streams": 10, "size": 64 }
+    ]
+}

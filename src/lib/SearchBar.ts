@@ -1,7 +1,8 @@
 import { EventEmitter } from "tseep";
 
+import { isProductionHost } from "./analytics";
 import { searchUrl } from "./settings";
-import { registerSw, setupBareMux } from "./swUtils";
+import { registerSw } from "./swUtils";
 import { resolveTransport, transportKey } from "./transport";
 
 function isNavigableUrl(term: string): boolean {
@@ -26,7 +27,6 @@ class SearchBar extends EventEmitter<{
 
         const runSetup = async () => {
             await registerSw();
-            await setupBareMux();
             await (window as any).scramjetReady;
         };
 
@@ -77,7 +77,7 @@ class SearchBar extends EventEmitter<{
     }
 
     private trackInternalVisit(term: string) {
-        if (window.location.host !== "civil.quartinal.me") {
+        if (!isProductionHost()) {
             return;
         }
 
@@ -92,7 +92,7 @@ class SearchBar extends EventEmitter<{
     private reportStartFailure() {
         if (this.reportedStartFailure) return;
         this.reportedStartFailure = true;
-        if (window.location.host !== "civil.quartinal.me") return;
+        if (!isProductionHost()) return;
         window.posthog?.captureException(
             window.scramjetError ?? new Error("scramjet did not start"),
             { scramjet_start_failed: true },

@@ -1,19 +1,20 @@
 import { and, eq } from "drizzle-orm";
 import type { Context, Hono, MiddlewareHandler } from "hono";
+import { matchedRoutes } from "hono/route";
 import {
     type Oauth2StoredToken,
     PatreonUserClient,
     QueryBuilder,
 } from "patreon-api.ts";
 import { RateLimiterMemory, type RateLimiterRes } from "rate-limiter-flexible";
+import { ENV } from "varlock/env";
 
 import { cached } from "../database/cache";
 import { db } from "../database/db";
 import { accounts } from "../database/schema";
 import { resolveSessionFromHeaders } from "../database/session";
-import { requireEnv } from "../env";
 import { type AppEnv, clientIp } from "../http";
-import { posthog } from "./posthog";
+import { captureEvent } from "./posthog";
 
 const BASE_RATE_LIMIT = 5;
 const BOOST_PER_DOLLAR = 0.05;
@@ -26,8 +27,8 @@ const PATREON_TOKEN_TTL = 600;
 
 const limiters = new Map<number, RateLimiterMemory>();
 
-const PATREON_CLIENT_ID = requireEnv("PATREON_CLIENT_ID");
-const PATREON_CLIENT_SECRET = requireEnv("PATREON_CLIENT_SECRET");
+const PATREON_CLIENT_ID = ENV.PATREON_CLIENT_ID;
+const PATREON_CLIENT_SECRET = ENV.PATREON_CLIENT_SECRET;
 
 function getLimiter(points: number): RateLimiterMemory {
     const existing = limiters.get(points);
@@ -190,7 +191,7 @@ function rejectQuotaFailure(
 
     if (typeof rateLimitError.msBeforeNext === "number") {
         const retryAfterSeconds = Math.ceil(rateLimitError.msBeforeNext / 1000);
-        posthog.capture({
+        captureEvent(c, {
             distinctId: userId ?? ip ?? "unknown",
             event: "filter_rate_limited",
             properties: {
@@ -205,7 +206,7 @@ function rejectQuotaFailure(
         return c.json({ error: "Too many requests", retryAfterSeconds }, 429);
     }
 
-    posthog.capture({
+    captureEvent(c, {
         distinctId: userId ?? ip ?? "unknown",
         event: "filter_middleware_error",
         properties: {
@@ -222,7 +223,14 @@ function createSharedFilterMiddleware(
     route: `/${string}`,
 ): MiddlewareHandler<AppEnv> {
     return async (c, next) => {
-        if (c.req.method !== "POST" || !routeMatches(c.req.path, route)) {
+        // The SSR fallback also handles unknown checker paths.
+        if (
+            c.req.method !== "POST" ||
+            !matchedRoutes(c).some(
+                match =>
+                    match.method === "POST" && routeMatches(match.path, route),
+            )
+        ) {
             return next();
         }
 
@@ -249,5 +257,5 @@ export function useSharedFilterMiddleware(
     app: Hono<AppEnv>,
     route: `/${string}`,
 ) {
-    app.use(createSharedFilterMiddleware(route));
+    app.use(`${route}/*`, createSharedFilterMiddleware(route));
 }

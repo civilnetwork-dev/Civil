@@ -5,8 +5,8 @@
  * material takes it literally. Anything you can press is a slab of layered
  * stone whose exposed side shows its sediment bands. Anything you can type
  * into is a well carved into that stone. Large icons are mineral specimens
- * (see Specimen.css.ts), and every page sits on a ground of faint survey
- * contours that drift very slowly.
+ * (see Specimen.css.ts), and every page sits on a ground of faint glacier
+ * flow bands (Icefield, from Kluane's Kaskawulsh) that drift very slowly.
  *
  * Height is the meaning, which is what keeps a textured interface easy to
  * read: flat is text, raised is pressable, carved is typeable. Hover raises a
@@ -46,6 +46,17 @@ export const EASE = {
     spring: "cubic-bezier(0.34, 1.56, 0.64, 1)",
     /** Decelerate-only: entrances that shouldn't overshoot. */
     enter: "cubic-bezier(0.22, 1, 0.36, 1)",
+    /**
+     * A long, glacial tail: fast off the mark, then a slow settle. Lovable,
+     * Stripe and PostHog all open menus on an ease-out this steep (designlang
+     * extraction, 2026-11-21); Icefield uses it for the dropdown unspool.
+     */
+    glide: "cubic-bezier(0.16, 1, 0.3, 1)",
+    /**
+     * Accelerate-only (ease-in quad): the dropdown line winding round its
+     * trigger, so each lap is quicker than the one before.
+     */
+    wind: "cubic-bezier(0.11, 0, 0.5, 0)",
 } as const;
 
 /**
@@ -115,8 +126,12 @@ export const alpha = (color: string, pct: number) =>
  */
 export const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")`;
 
-/** The survey sheet under every page; the tile repeats without a seam. */
-export const TERRAIN = 'url("/assets/terrain.svg")';
+/**
+ * Icefield's ground: the Kaskawulsh seen from the air, bands of striated ice
+ * split by dark medial moraines, all sweeping one way. One static SVG,
+ * rasterised once, sized to cover the drifting layer.
+ */
+const MORAINE = 'url("/assets/moraine.svg")';
 
 /** The two sediment tones a neutral slab's side is banded in. */
 export const BAND = {
@@ -369,10 +384,12 @@ export const KEY_COBALT = blend(
 );
 
 /** Floating things (menus, pickers, toasts, the stop card): a thick slab. */
+const PLATE_SHADOW = `${SHADE.lip}, ${edge(6, BAND.light, BAND.dark, SHADE.far)}`;
+
 export const PLATE: StyleRule = {
     backgroundColor: scree,
     backgroundImage: LIT,
-    boxShadow: `${SHADE.lip}, ${edge(6, BAND.light, BAND.dark, SHADE.far)}`,
+    boxShadow: PLATE_SHADOW,
 };
 
 const TABLET_FACE = mix(scree, 70, stratum);
@@ -456,6 +473,163 @@ export const riseIn = keyframes({
 /** The entrance as an `animation` value; delay it to stagger siblings. */
 export const RISE = `${riseIn} 560ms ${EASE.enter} backwards`;
 
+/* -------------------------------------------------------------------- */
+/* Unspool: how a dropdown opens                                         */
+/* -------------------------------------------------------------------- */
+
+/*
+ * Icefield's dropdown gesture, taken from the Kaskawulsh's moraine bands
+ * bending round a peak. One cobalt line carries all of it. Under a trigger it
+ * shows as a dot on the trigger's rim and winds round it, lengthening as it
+ * speeds up, so each lap is quicker than the last. When its head meets its
+ * tail it is the trigger's outline, and that outline springs off the trigger
+ * into the open menu, overshoots a little, settles, and fades into the
+ * menu's own edge.
+ *
+ * Two elements draw the line, never both at once: a rect on the trigger winds
+ * it, and the menu's border takes it over in the frame the ring closes, laid
+ * exactly over the trigger. The first version drew a bar round the trigger's
+ * corner while the menu grew a cobalt edge of its own, so two lines moved
+ * together (owner's report, 2026-11-26).
+ *
+ * Menus with no trigger (context menu, tab switcher, extension popup) skip
+ * the winding and unspool from their origin out of a short strip. Only
+ * clip-path and opacity move there, so a Chromebook composites the gesture
+ * without repainting the page; the spring resizes one small top-layer box.
+ */
+
+/** How long the line winds round a trigger; the menu springs as it closes. */
+const WIND = "0.42s";
+/**
+ * How long the ring springs empty before the menu fills in: long enough to
+ * clear the trigger, so the plate never washes over the trigger's label.
+ */
+const CLEAR = "0.1s";
+/** How long the closed ring takes to spring into the open menu. */
+const SPRING = "0.5s";
+
+// With pathLength="100": a dot at the top centre whose tail runs 1.4 laps and
+// its head 2.4, so the dash lengthens with its speed and ends closed.
+const wind = keyframes({
+    from: {
+        stroke: cobalt,
+        strokeDasharray: "0 100",
+        strokeDashoffset: "-20",
+    },
+    to: {
+        stroke: cobalt,
+        strokeDasharray: "100 0",
+        strokeDashoffset: "-160",
+    },
+});
+
+/**
+ * The winding line: the stroke of a `pathLength="100"` rect laid one pixel
+ * inside the trigger's edge, so the stroke's outer edge is the trigger's
+ * outline. It shows only while it winds, so it lets go of the line in the
+ * frame the menu takes it.
+ */
+export const WIND_LINE: StyleRule = {
+    fill: "none",
+    stroke: "none",
+    strokeWidth: "2px",
+    strokeLinecap: "round",
+    animation: `${wind} ${WIND} ${EASE.wind}`,
+};
+
+// The menu starts as the trigger's outline. Both block margins pull back by
+// the trigger's height, which lays the menu over the trigger on whichever
+// side the browser opens it.
+const springOut = keyframes({
+    from: {
+        width: "anchor-size(width)",
+        height: "anchor-size(height)",
+        marginBlock: "calc(0px - anchor-size(height))",
+    },
+});
+
+// Clipped while it springs, so no scrollbar flashes while it is short.
+const holdOverflow = keyframes({
+    from: { overflow: "hidden" },
+    to: { overflow: "hidden" },
+});
+
+const fillIn = keyframes({
+    from: {
+        backgroundColor: alpha(scree, 0),
+        backgroundImage: "none",
+        boxShadow: "none",
+    },
+});
+
+const ringOut = keyframes({
+    "0%": { borderColor: cobalt },
+    "60%": { borderColor: cobalt },
+    "100%": { borderColor: alpha(cobalt, 0) },
+});
+
+/**
+ * A menu springing off its trigger, as an `animation` list, for a menu the
+ * browser anchors to its trigger (a select's picker), so `anchor-size()`
+ * reads the trigger. The menu needs `interpolate-size: allow-keywords` to
+ * grow to its content, a 2px transparent border to carry the line, and
+ * the trigger's corner radius. It is invisible until the line closes.
+ */
+export const SPRING_OPEN = [
+    `${springOut} ${SPRING} ${EASE.spring} ${WIND} backwards`,
+    `${holdOverflow} ${SPRING} linear ${WIND} backwards`,
+    `${fillIn} 0.3s ${EASE.glide} calc(${WIND} + ${CLEAR}) backwards`,
+    `${ringOut} 0.8s linear ${WIND}`,
+].join(", ");
+
+/** How wide the strip a trigger-less menu unspools from is. */
+const BOTTOM_RUN = "34px";
+
+/** The menu's first frame: a 2px strip at its origin, by origin side. */
+const SLIVER = {
+    left: `inset(0 calc(100% - ${BOTTOM_RUN}) calc(100% - 2px) 0)`,
+    center: `inset(0 calc(50% - 17px) calc(100% - 2px))`,
+} as const;
+
+const unspoolFrom = (side: keyof typeof SLIVER) =>
+    keyframes({
+        "0%": {
+            clipPath: SLIVER[side],
+            boxShadow: `inset 0 2px 0 ${cobalt}, ${PLATE_SHADOW}`,
+        },
+        "38%": {
+            clipPath: "inset(0 0 calc(100% - 2px) 0)",
+            boxShadow: `inset 0 2px 0 ${cobalt}, ${PLATE_SHADOW}`,
+        },
+        "100%": {
+            clipPath: "inset(0 0 0 0)",
+            boxShadow: `inset 0 2px 0 ${alpha(cobalt, 0)}, ${PLATE_SHADOW}`,
+        },
+    });
+
+const unspoolLeft = unspoolFrom("left");
+const unspoolCenter = unspoolFrom("center");
+
+/** A trigger-less menu's entrance, by where it grows from. */
+export const UNSPOOL = {
+    left: `${unspoolLeft} 0.28s ${EASE.glide} backwards`,
+    center: `${unspoolCenter} 0.28s ${EASE.glide} backwards`,
+} as const;
+
+const rowIn = keyframes({
+    from: { opacity: 0, transform: "translate3d(0, -4px, 0)" },
+});
+
+/**
+ * Rows of a springing menu fire in one after another as it drops past them.
+ * Where `sibling-index()` is unknown that delay is invalid and rows arrive
+ * together, still after the line has closed.
+ */
+export const UNSPOOL_ROW = {
+    animation: `${rowIn} 0.22s ${EASE.glide} calc(${WIND} + ${CLEAR}) backwards`,
+    animationDelay: `calc(${WIND} + ${CLEAR} + sibling-index() * 0.025s)`,
+} as const;
+
 const drift = keyframes({
     to: { transform: "translate3d(-180px, -120px, 0)" },
 });
@@ -466,12 +640,13 @@ const breathe = keyframes({
 });
 
 /**
- * The ground every page stands on: stratum, the survey contours on one fixed
- * layer that drifts a few hundred pixels over four minutes, and grain under a
- * cobalt dawn at the top edge that breathes over eighteen seconds. Both are
+ * The ground every page stands on: stratum, the glacier's flow bands on one
+ * fixed layer that drifts a few hundred pixels over four minutes, and grain
+ * under a glacial sky at the top edge (with a trace of tundra low on the
+ * left) that breathes over eighteen seconds. Both are
  * fixed pseudo-elements, so they cover the viewport however short the page
  * is, the page gains no DOM, and both animate only transform or opacity. The
- * contour layer overhangs right and bottom by the drift distance so its edge
+ * band layer overhangs right and bottom by the drift distance so its edge
  * never comes into view.
  */
 export const GROUND: StyleRule = {
@@ -484,9 +659,10 @@ export const GROUND: StyleRule = {
             position: "fixed",
             inset: "0 -200px -200px 0",
             zIndex: -1,
-            backgroundImage: TERRAIN,
-            backgroundSize: "720px 720px",
-            opacity: 0.07,
+            backgroundImage: MORAINE,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            opacity: 0.075,
             pointerEvents: "none",
             animation: `${drift} 240s linear infinite alternate`,
         },
@@ -495,7 +671,9 @@ export const GROUND: StyleRule = {
             position: "fixed",
             inset: 0,
             zIndex: -1,
-            backgroundImage: `${GRAIN}, radial-gradient(110% 55% at 50% -8%, ${alpha(cobalt, 14)}, transparent 62%)`,
+            // Glacial sky over the top edge, and the faintest warmth of
+            // autumn tundra low on the left, from the Kluane photographs.
+            backgroundImage: `${GRAIN}, radial-gradient(120% 60% at 50% -10%, ${alpha(cobalt, 18)}, transparent 64%), radial-gradient(70% 45% at 0% 105%, ${alpha(mix(vars.color.sandstone, 55, vars.color.wine), 7)}, transparent 70%)`,
             pointerEvents: "none",
             animation: `${breathe} 18s ${EASE.standard} infinite alternate`,
         },

@@ -41,11 +41,19 @@ export const rescan = style(
     }),
 );
 
+// What detection found, then the vendors to choose: one column with one gap,
+// so the spacing holds whichever of its parts a network shows.
+export const network = style({
+    display: "flex",
+    flexDirection: "column",
+    gap: "10px",
+    margin: "12px 0 28px",
+});
+
 export const specimenRow = style({
     display: "flex",
     flexWrap: "wrap",
     gap: "8px",
-    margin: "10px 0 22px",
 });
 
 // A detected filter, set down as a pebble.
@@ -62,8 +70,18 @@ export const unsupported = style({
     display: "flex",
     flexDirection: "column",
     gap: "4px",
-    marginBottom: "18px",
 });
+
+export const choiceNote = style({ ...ANNO, margin: 0 });
+
+// The house chip row; the section's gap spaces it, not its own margin.
+export const choices = style({ marginBottom: 0 });
+
+// A chosen vendor also wears the check glyph of setup's chosen cards, so a
+// pick of several never rests on the chip's fill alone.
+export const choice = style({ gap: "6px" });
+
+export const choiceMark = style({ flexShrink: 0, color: vars.color.cobalt });
 
 /**
  * The rate-limit notice. A carved note with a sandstone rim on its leading

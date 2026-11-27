@@ -1,0 +1,33 @@
+[package]
+name = "wisp-browser"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+
+# cdylib: the WebAssembly module. rlib: `cargo test` on the host.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+bytes = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# The WebSocket accept key (ws.rs, shared with ../native).
+sha1_smol = "1"
+# ext.rs's hash and key check (crypto.rs): pure Rust, as ring needs a C
+# compiler for wasm32.
+sha2 = { version = "0.10", default-features = false }
+ed25519-dalek = { version = "2", default-features = false }
+rustls-pki-types = { version = "1", features = ["std"] }
+
+# Outside the browser (tests on the host) the random bytes come from ring,
+# which ext.rs's tests also use to make keys.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ring = "0.17"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

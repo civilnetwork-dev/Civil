@@ -42,22 +42,42 @@ export const content = style({
 
 export const welcome = style({ textAlign: "center", animation: RISE });
 
+// Icefield's one hero moment: the emblem stands in glacial light, a cobalt
+// sky with a trace of autumn tundra under it. Two static gradients, painted
+// once; no blur, so a Chromebook pays nothing per frame.
 export const emblem = style({
+    position: "relative",
+    isolation: "isolate",
     display: "flex",
     justifyContent: "center",
-    marginBottom: "24px",
-    "@media": { "(max-width: 600px)": { marginBottom: "18px" } },
+    marginBottom: "28px",
+    "@media": { "(max-width: 600px)": { marginBottom: "20px" } },
+    selectors: {
+        "&::before": {
+            content: '""',
+            position: "absolute",
+            inset: "-90px -220px -70px",
+            zIndex: -1,
+            pointerEvents: "none",
+            backgroundImage: [
+                `radial-gradient(closest-side at 50% 42%, color-mix(in srgb, ${vars.color.cobalt} 30%, transparent), transparent)`,
+                `radial-gradient(closest-side at 62% 78%, color-mix(in srgb, ${vars.color.sandstone} 9%, transparent), transparent)`,
+            ].join(", "),
+        },
+    },
 });
 
 // Raised lettering, lit from the same side as every slab.
+// Display scale from the reference sites (Stripe, Lovable): large, light and
+// tight, so the line lands before anything else on the page.
 export const heading = style({
-    fontSize: "40px",
-    lineHeight: 1.15,
-    fontWeight: 450,
-    letterSpacing: "-0.035em",
+    fontSize: "52px",
+    lineHeight: 1.08,
+    fontWeight: 380,
+    letterSpacing: "-0.04em",
     textWrap: "balance",
     textShadow: `0 1px 0 ${vars.color.basalt}, 0 4px 12px color-mix(in srgb, black 40%, transparent)`,
-    "@media": { "(max-width: 600px)": { fontSize: "30px" } },
+    "@media": { "(max-width: 600px)": { fontSize: "34px" } },
 });
 
 export const description = style({

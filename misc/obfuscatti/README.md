@@ -266,6 +266,14 @@ $env:OBFUSCATE_ENGINE = 'obfuscatti'
 bun run build
 ```
 
-The plugin requires a built native addon. It forwards the existing `minify`
-option and uses native default protection; advanced configuration and the
-multi-source API are available directly through the addon.
+The plugin requires a built native addon. It uses native default protection
+and compact output. If compact generation or syntax validation fails, the
+plugin uses formatted output for that chunk. Pass `minify: false` to format all
+chunks.
+
+Set `OBFUSCATE_ENGINE=obfuscatti-shared` to emit one runtime for the compact
+client ES modules. Each protected chunk imports the same runtime, which holds
+the helpers and protected string data for the build. This reduces total output
+at the cost of loading that data up front. Use `obfuscatti` for separate
+runtimes that load with their chunks. Both modes use the default string and
+local declaration protection settings.

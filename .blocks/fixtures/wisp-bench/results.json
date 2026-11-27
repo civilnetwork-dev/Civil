@@ -1,0 +1,54 @@
+{
+ "schema": "wispsuite/1",
+ "kind": "matrix",
+ "results": [
+  {
+   "test": "download",
+   "conns": 10,
+   "streams": 10,
+   "size": 0,
+   "mib_s_up": 0.0,
+   "mib_s_down": 2811.37,
+   "rps": 0.0,
+   "errors": 0,
+   "server": "finalwisp",
+   "rep": 0
+  },
+  {
+   "test": "rr",
+   "conns": 1,
+   "streams": 1,
+   "size": 64,
+   "mib_s_up": 0.24,
+   "mib_s_down": 0.24,
+   "rps": 3887.2,
+   "errors": 0,
+   "server": "finalwisp",
+   "rep": 0
+  },
+  {
+   "test": "download",
+   "conns": 10,
+   "streams": 10,
+   "size": 0,
+   "mib_s_up": 0.0,
+   "mib_s_down": 1407.02,
+   "rps": 0.0,
+   "errors": 0,
+   "server": "civil",
+   "rep": 0
+  },
+  {
+   "test": "rr",
+   "conns": 1,
+   "streams": 1,
+   "size": 64,
+   "mib_s_up": 0.23,
+   "mib_s_down": 0.23,
+   "rps": 3783.6,
+   "errors": 0,
+   "server": "civil",
+   "rep": 0
+  }
+ ]
+}

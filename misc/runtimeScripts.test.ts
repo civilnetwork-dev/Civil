@@ -38,6 +38,8 @@ const ENGINE_GLOBALS = [
     /__scramjet_controller/,
     /scramjet-injected/,
     /scramjet-attr/,
+    /scramjet-frame-/,
+    /x-scramjet-/,
     /\$scram(?:err|dbg|itize)/,
 ];
 
@@ -90,6 +92,17 @@ describe("public runtime scripts", () => {
         for (const [script] of SOURCES) {
             expect(await served(script)).not.toMatch(/\(\?-?[ims]+-?[ims]*:/);
         }
+    });
+
+    it("takes back proxy URLs on the app's own scheme (isolated-app:)", async () => {
+        // both unrewriteUrl patches matched: a Scramjet bump that moves them fails here
+        const engine = await served(runtimeScripts.engine);
+        expect(engine).toMatch(
+            /\(e,"https:"\)\|\|\(0,\w+\.\w+\)\(e,t\.prefix\.href\)\)\)return/,
+        );
+        expect(engine).toMatch(
+            /"https:"!=(\w+)\.protocol&&\1\.protocol!=t\.prefix\.protocol\)return e;/,
+        );
     });
 
     it("keeps the message keys the service worker reads", async () => {

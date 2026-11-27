@@ -1,0 +1,4 @@
+# The engine's WebAssembly build: SIMD for the WebSocket unmask loop
+# (ws.rs) and the byte searches. Chrome has had it since 91.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

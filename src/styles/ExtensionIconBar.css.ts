@@ -1,6 +1,6 @@
-import { keyframes, style } from "@vanilla-extract/css";
+import { style } from "@vanilla-extract/css";
 
-import { BAND, blend, edge, KEYCAP, LIT, SHADE } from "./material.css";
+import { BAND, blend, edge, KEYCAP, LIT, SHADE, UNSPOOL } from "./material.css";
 import { FONT_MONO } from "./schematic.css";
 import { vars } from "./theme.css";
 
@@ -12,11 +12,6 @@ import { vars } from "./theme.css";
  * palette tone should paint over, so its stone is underneath: it floats on
  * the same sediment edge as every menu.
  */
-
-const popupIn = keyframes({
-    from: { opacity: 0, transform: "translateY(-4px)" },
-    to: { opacity: 1, transform: "translateY(0)" },
-});
 
 export const bar = style({
     display: "flex",
@@ -79,8 +74,9 @@ export const popup = style({
     boxShadow: edge(6, BAND.light, BAND.dark, SHADE.far),
     overflow: "hidden",
 
-    animation: `${popupIn} 0.12s cubic-bezier(0.22,1,0.36,1) both`,
-    animationDuration: "0.12s",
+    // Left-aligned under its keycap, so it unspools from the left. The keycap
+    // draws no bar: its pseudo-elements hold the hover hit band.
+    animation: UNSPOOL.left,
 });
 
 export const popupFrame = style({

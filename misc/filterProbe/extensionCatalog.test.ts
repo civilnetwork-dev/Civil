@@ -16,7 +16,7 @@ it("adds the five authenticated identities without replacing legacy Gopher", () 
         entries.find(entry => entry.folder === "prismaBrowser"),
     ).toMatchObject({
         id: "dbpnkcjkchadgbgihmmolkjcgjkodoaf",
-        source: "crx",
+        source: "manifest",
         updateUrl: expect.stringContaining("?prodchannel=stable"),
     });
     expect(entries.find(entry => entry.folder === "dyknowCloud")?.source).toBe(

@@ -1,38 +1,36 @@
 #!/usr/bin/env python3
 # /// block
 # name = "env-sync"
-# summary = "Required env vars in misc/env.ts missing from .env.example, compose app env or tests/setup.ts."
+# summary = "Required env vars in .env.schema missing from compose app env or the vitest placeholders."
 # effects = "read"
-# example = ["--env", "$FIXTURES/env.ts.txt", "--dotenv", "$FIXTURES/dotenv.txt", "--compose", "$FIXTURES/compose.yml.txt", "--setup", "$FIXTURES/setup.ts.txt"]
-# matches = ['REQUIRED_ENV', 'TEST_ENV_DEFAULTS']
+# example = ["--schema", "$FIXTURES/schema.txt", "--compose", "$FIXTURES/compose.yml.txt", "--setup", "$FIXTURES/setup.ts.txt"]
+# matches = ['@required', 'TEST_ENV_DEFAULTS']
 #
 # [returns]
 # keys = ["ok", "required", "missing"]
-# doc = "required is REQUIRED_ENV in order; missing maps each other file to the required names it lacks and is empty when ok"
+# doc = "required is the schema's unconditionally @required items in order; missing maps each other file to the required names it lacks and is empty when ok"
 #
 # [params]
-# env = { type = "path", default = "misc/env.ts", help = "File declaring REQUIRED_ENV" }
-# dotenv = { type = "path", default = ".env.example", help = "Example env file; keys above its '# Optional' heading count" }
+# schema = { type = "path", default = ".env.schema", help = "Varlock schema; items marked @required (not @required=...) count" }
 # compose = { type = "path", default = "docker-compose.yml", help = "Compose file whose app service environment counts" }
-# setup = { type = "path", default = "tests/setup.ts", help = "Test setup declaring TEST_ENV_DEFAULTS" }
+# setup = { type = "path", default = "vitest.config.ts", help = "File declaring the TEST_ENV_DEFAULTS placeholders" }
 #
 # [provenance]
 # created = "2026-11-11"
 # source = "local"
 #
 # [stamp]
-# verified = "2b699a9e2ad9"
+# verified = "4807819a3b1f"
 # ///
-"""Check the four places AGENTS.md says must list the same required env vars."""
+"""Check the three places AGENTS.md says must list the same required env vars."""
 import argparse
 import json
 import re
 import sys
 
-REQUIRED = re.compile(r"REQUIRED_ENV\s*=\s*\[(.*?)\]", re.S)
-QUOTED = re.compile(r"[\"']([A-Z][A-Z0-9_]*)[\"']")
-DOTENV_KEY = re.compile(r"(?m)^([A-Z][A-Z0-9_]*)=")
-OPTIONAL = re.compile(r"(?m)^#\s*Optional\b")
+ITEM = re.compile(r"^([A-Z][A-Z0-9_]*)=")
+# `@required=forEnv(...)` is conditional, so only a bare `@required` counts.
+REQUIRED = re.compile(r"@required(?!=)\b")
 APP_SERVICE = re.compile(r"(?ms)^  app:\n(.*?)(?=^  \S|\Z)")
 YAML_KEY = re.compile(r"(?m)^\s{4,}([A-Z][A-Z0-9_]*):")
 TEST_DEFAULTS = re.compile(r"TEST_ENV_DEFAULTS[^=]*=\s*\{(.*?)\n\};", re.S)
@@ -45,15 +43,23 @@ def read(path):
 
 
 def required_names(text):
-    match = REQUIRED.search(text)
-    if not match:
-        raise ValueError("REQUIRED_ENV array not found")
-    return QUOTED.findall(match.group(1))
-
-
-def dotenv_keys(text):
-    """Keys above the '# Optional' heading."""
-    return set(DOTENV_KEY.findall(OPTIONAL.split(text, maxsplit=1)[0]))
+    """Schema items whose decorator comments, since the last item, say @required."""
+    names, required = [], False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            required = required or bool(REQUIRED.search(stripped))
+            continue
+        match = ITEM.match(stripped)
+        if match:
+            if required:
+                names.append(match.group(1))
+            required = False
+        elif not stripped:
+            required = False
+    if not names:
+        raise ValueError("no @required items found in the schema")
+    return names
 
 
 def compose_keys(text):
@@ -68,9 +74,8 @@ def setup_keys(text):
 
 
 def check(args):
-    required = required_names(read(args.env))
+    required = required_names(read(args.schema))
     found = {
-        args.dotenv: dotenv_keys(read(args.dotenv)),
         args.compose: compose_keys(read(args.compose)),
         args.setup: setup_keys(read(args.setup)),
     }
@@ -84,10 +89,9 @@ def check(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--env", default="misc/env.ts", help="File declaring REQUIRED_ENV")
-    parser.add_argument("--dotenv", default=".env.example", help="Example env file")
+    parser.add_argument("--schema", default=".env.schema", help="Varlock schema")
     parser.add_argument("--compose", default="docker-compose.yml", help="Compose file with the app service")
-    parser.add_argument("--setup", default="tests/setup.ts", help="Test setup declaring TEST_ENV_DEFAULTS")
+    parser.add_argument("--setup", default="vitest.config.ts", help="File declaring TEST_ENV_DEFAULTS")
     return check(parser.parse_args())
 
 

@@ -51,32 +51,40 @@ export const sessions = pgTable("sessions", {
         .references(() => users.id, { onDelete: "cascade" }),
 });
 
-export const accounts = pgTable("accounts", {
-    id: uuid("id")
-        .primaryKey()
-        .default(sql`gen_random_uuid()`),
-    accountId: text("account_id").notNull(),
-    providerId: text("provider_id").notNull(),
-    userId: uuid("user_id")
-        .notNull()
-        .references(() => users.id, { onDelete: "cascade" }),
-    accessToken: text("access_token"),
-    refreshToken: text("refresh_token"),
-    idToken: text("id_token"),
-    accessTokenExpiresAt: timestamp("access_token_expires_at", {
-        withTimezone: true,
-    }),
-    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", {
-        withTimezone: true,
-    }),
-    scope: text("scope"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-        .notNull()
-        .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-        .notNull()
-        .defaultNow(),
-});
+export const accounts = pgTable(
+    "accounts",
+    {
+        id: uuid("id")
+            .primaryKey()
+            .default(sql`gen_random_uuid()`),
+        accountId: text("account_id").notNull(),
+        providerId: text("provider_id").notNull(),
+        userId: uuid("user_id")
+            .notNull()
+            .references(() => users.id, { onDelete: "cascade" }),
+        accessToken: text("access_token"),
+        refreshToken: text("refresh_token"),
+        idToken: text("id_token"),
+        accessTokenExpiresAt: timestamp("access_token_expires_at", {
+            withTimezone: true,
+        }),
+        refreshTokenExpiresAt: timestamp("refresh_token_expires_at", {
+            withTimezone: true,
+        }),
+        scope: text("scope"),
+        createdAt: timestamp("created_at", { withTimezone: true })
+            .notNull()
+            .defaultNow(),
+        updatedAt: timestamp("updated_at", { withTimezone: true })
+            .notNull()
+            .defaultNow(),
+    },
+    table => [
+        uniqueIndex("accounts_classlink_identity_idx")
+            .on(table.accountId)
+            .where(sql`${table.providerId} = 'classlink'`),
+    ],
+);
 
 export const verifications = pgTable("verifications", {
     id: uuid("id")

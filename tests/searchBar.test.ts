@@ -4,11 +4,10 @@
 // its constructor wires a "submit" handler. happy-dom gives it all of those.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// SearchBar's constructor awaits these during setup. Stub them so the test
-// drives only the proxy-selection logic, with no service worker or bare-mux.
+// SearchBar's constructor awaits this during setup. Stub it so the test
+// drives only the proxy-selection logic, with no service worker.
 vi.mock("../src/lib/swUtils", () => ({
     registerSw: vi.fn(async () => {}),
-    setupBareMux: vi.fn(async () => {}),
 }));
 
 import searchBar from "../src/lib/SearchBar";

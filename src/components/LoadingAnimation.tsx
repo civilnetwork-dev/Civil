@@ -3,21 +3,21 @@ import { createSignal, For, onSettled } from "solid-js";
 import * as s from "~/styles/LoadingAnimation.css";
 
 /**
- * The Doorway on its own 16-unit grid, the cells the favicon draws: the stone,
- * cut into courses, and the door its two slabs open by overlapping.
+ * The Bypass mark on its own 16-unit grid, the cells the favicon draws: the
+ * route, a C that bends round the filter's block and runs on, and the block.
  *
  * Literals rather than shared exports: `Wordmark` draws the full lockup on a
- * 1729-unit canvas, and this screen needs the mark alone with traffic animated
- * through it. Two consumers, two shapes: the only thing they share is the
+ * 1799-unit canvas, and this screen needs the mark alone with traffic animated
+ * along it. Two consumers, two shapes: the only thing they share is the
  * geometry, and a constant exported for one caller is not reuse.
  */
-const MARK_STONE =
-    "M2 1H10V4.5H2ZM2 5H10A4 4 0 0 0 6.13 8H2ZM10 5H14V8H10ZM2 8.5H6V11.5H2ZM10 8.5H14V11.5H10ZM2 12H6V15H2ZM10 12H14V15H10Z";
-const MARK_DOOR = "M6 15V9A4 4 0 0 1 10 5V15Z";
+const MARK_BLOCK = "M5 5H10V11H5A1 1 0 0 1 4 10V6A1 1 0 0 1 5 5Z";
+const MARK_ROUTE =
+    "M7 2H5A4 4 0 0 0 1 6V10A4 4 0 0 0 5 14H15V12H5A2 2 0 0 1 3 10V6A2 2 0 0 1 5 4H7Z";
 
 /**
- * Traffic crossing the door. Three is enough to read as a stream and few
- * enough that the door never shows more than two at once.
+ * Traffic running along the route. Three is enough to read as a stream and
+ * few enough that the arm never shows more than two at once.
  *
  * Their stagger is a literal fraction of the cycle rather than a computed
  * offset: this screen server-side renders, and anything derived at render time
@@ -169,15 +169,15 @@ function useLiveStatus() {
 function LoadingMark() {
     return (
         <svg class={s.loadingMark} viewBox="0 0 16 16" aria-hidden="true">
-            <path class={s.loadingMarkDoor} d={MARK_DOOR} />
+            <path class={s.loadingMarkRoute} d={MARK_ROUTE} />
             <For each={NODES}>
                 {i => (
                     <rect
                         class={s.loadingMarkNode}
-                        x="2"
-                        y="9"
-                        width="2.5"
-                        height="2"
+                        x="4"
+                        y="12.5"
+                        width="1.5"
+                        height="1"
                         style={{
                             "animation-delay": `${
                                 (i * CYCLE_MS) / NODES.length
@@ -186,8 +186,8 @@ function LoadingMark() {
                     />
                 )}
             </For>
-            <path class={s.loadingMarkDepth} d={MARK_STONE} />
-            <path class={s.loadingMarkStone} d={MARK_STONE} />
+            <path class={s.loadingMarkDepth} d={MARK_BLOCK} />
+            <path class={s.loadingMarkBlock} d={MARK_BLOCK} />
         </svg>
     );
 }
@@ -197,10 +197,9 @@ export default function LoadingAnimation() {
 
     return (
         <div class={s.loadingContainer}>
-            {/* The lit door, then the nodes, then the stone over them: the
-                stone's own material is what hides the traffic, so it surfaces
-                only in the door. Painting the stone before the nodes makes them
-                float over the wall and the whole idea disappears. */}
+            {/* The route, then the nodes, then the block: traffic runs along
+                the route and past the filter's block. Painting the route over
+                the nodes hides them and the whole idea disappears. */}
             <LoadingMark />
             <div class={s.loadingStatusWrapper}>
                 <span

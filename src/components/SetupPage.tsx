@@ -14,6 +14,7 @@ import {
 } from "~/api/history";
 import {
     IconCheck,
+    IconChevronDown,
     IconClock,
     IconLink,
     IconLock,
@@ -202,7 +203,10 @@ function Cards<T extends string | number | boolean>(props: {
 function More(props: { children: JSX.Element }) {
     return (
         <details class={s.advanced}>
-            <summary class={s.advancedSummary}>More options</summary>
+            <summary class={s.advancedSummary}>
+                <IconChevronDown size={12} class={s.advancedMark} />
+                More options
+            </summary>
             {props.children}
         </details>
     );
@@ -762,6 +766,15 @@ function WelcomeKeys(props: { flow: SetupFlow }) {
     );
 }
 
+/**
+ * Back, Skip and Next sit in the same place on every step, so the second click
+ * of a double-click landed on the next step's key and skipped a question
+ * (seen in a session replay). Keyboard activation has a `detail` of 0.
+ */
+const single = (act: () => void) => (event: MouseEvent) => {
+    if (event.detail < 2) act();
+};
+
 function StepKeys(props: { flow: SetupFlow }) {
     const flow = () => props.flow;
     return (
@@ -782,14 +795,18 @@ function StepKeys(props: { flow: SetupFlow }) {
                 type="button"
                 class={s.textKey}
                 disabled={flow().waiting()}
-                onClick={() => void flow().skipStep(flow().phase() as number)}
+                onClick={single(
+                    () => void flow().skipStep(flow().phase() as number),
+                )}
             >
                 Skip this step
             </button>
             <button
                 type="button"
                 class={s.next}
-                onClick={() => flow().nextStep(flow().phase() as number)}
+                onClick={single(() =>
+                    flow().nextStep(flow().phase() as number),
+                )}
             >
                 Next
             </button>
@@ -807,7 +824,7 @@ function SetupFooter(props: { flow: SetupFlow }) {
                 <button
                     type="button"
                     class={s.back}
-                    onClick={() => props.flow.back()}
+                    onClick={single(() => props.flow.back())}
                 >
                     Back
                 </button>

@@ -15,6 +15,7 @@ import {
 
 import { ContextMenuProvider } from "~/components/ContextMenu";
 import LoadingAnimation from "~/components/LoadingAnimation";
+import { captureChange } from "~/lib/analytics";
 import { getSetting } from "~/lib/settings";
 
 // Opt-in (VITE_ROUTER_DEVTOOLS=1) rather than on for every dev session: the
@@ -55,10 +56,27 @@ function RouterLoadingAnimation() {
     );
 }
 
+/**
+ * In the Isolated Web App the service worker answers the API
+ * (misc/config/service/isolatedApi.ts), and a first launch starts before it
+ * controls the page: until then the API is the bundle's 404.
+ */
+function apiReady(): Promise<void> {
+    const sw = navigator.serviceWorker as ServiceWorkerContainer | undefined;
+    if (location.protocol !== "isolated-app:" || !sw || sw.controller)
+        return Promise.resolve();
+    return new Promise(resolve =>
+        sw.addEventListener("controllerchange", () => resolve(), {
+            once: true,
+        }),
+    );
+}
+
 /** An anonymous session, so the proxy can record visits and honour an
  *  administrator's ban per account. */
 async function ensureSession(): Promise<void> {
     try {
+        await apiReady();
         const sessionRes = await fetch("/api/auth/get-session");
         const session = await sessionRes.json();
         if (!session) {
@@ -83,8 +101,13 @@ async function reportDistrict(lat: number, lon: number): Promise<void> {
     localStorage.setItem("civil:district:lat", lat.toFixed(2));
     localStorage.setItem("civil:district:lon", lon.toFixed(2));
 
-    if (window.location.host === "civil.quartinal.me") {
-        window.posthog?.capture("school_district_detected", {
+    // A new rough location (another network, a phone) often maps to the same
+    // district, which PostHog already holds.
+    captureChange(
+        "school_district_detected",
+        "civil:district:reported",
+        leaId,
+        {
             lea_id: leaId,
             district_name: name,
             distance_km: Math.round(distanceKm),
@@ -92,13 +115,14 @@ async function reportDistrict(lat: number, lon: number): Promise<void> {
                 school_district_lea_id: leaId,
                 school_district_name: name,
             },
-        });
-    }
+        },
+    );
 }
 
 /** Looks up the school district once per rough location, for analytics. */
 async function detectDistrict(): Promise<void> {
     try {
+        await apiReady();
         const locRes = await fetch("/api/ipLocation");
         if (!locRes.ok) return;
         const { lat, lon } = (await locRes.json()) as {

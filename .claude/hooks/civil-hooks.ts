@@ -6,7 +6,7 @@
  *   rename a migration folder; ask before commands that discard local work.
  * - PreToolUse, Edit/Write: deny hand edits to generated files.
  * - PostToolUse, Edit/Write: format the file with oxfmt, remind that
- *   misc/config bundles need a rebuild, check the four env var lists agree.
+ *   misc/config bundles need a rebuild, check the three env var lists agree.
  * - PostToolUse, Bash/PowerShell: check dependency pins after bun installs.
  *
  * It fails open: any error inside the hook exits 0 with no output, so a broken
@@ -53,6 +53,10 @@ const GENERATED: [RegExp, string][] = [
         "The router plugin generates it from src/routes/: change the route files.",
     ],
     [
+        /^types\/env\.d\.ts$/,
+        "Varlock generates it from .env.schema on every load: change the schema.",
+    ],
+    [
         /^dist(-config)?\//,
         "Build output: edit the sources, then bun run build or bun run build:configs.",
     ],
@@ -75,10 +79,9 @@ const GENERATED: [RegExp, string][] = [
 ];
 
 const ENV_FILES = new Set([
-    "misc/env.ts",
-    ".env.example",
+    ".env.schema",
     "docker-compose.yml",
-    "tests/setup.ts",
+    "vitest.config.ts",
 ]);
 const FORMATTED = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/;
 const INSTALLS =
@@ -194,7 +197,7 @@ function afterEdit(rel: string): void {
         if (answer && answer.ok === false)
             return emit({
                 decision: "block",
-                reason: `Required env vars no longer agree across misc/env.ts, .env.example, docker-compose.yml and tests/setup.ts: ${JSON.stringify(answer.missing)}. Add them where missing.`,
+                reason: `Required env vars no longer agree across .env.schema, docker-compose.yml and vitest.config.ts: ${JSON.stringify(answer.missing)}. Add them where missing.`,
             });
     }
     if (rel.startsWith("misc/config/"))
@@ -250,6 +253,7 @@ function selfTest(): void {
     }
     const paths: [string, boolean][] = [
         ["src/routeTree.gen.ts", true],
+        ["types/env.d.ts", true],
         ["dist/client/index.html", true],
         ["bun.lock", true],
         ["misc/database/migrations/20260610194037_x/snapshot.json", true],

@@ -22,6 +22,12 @@ RUN bun install --frozen-lockfile
 
 COPY . .
 
+# .env.schema requires the PostHog token in production, and the Vite build
+# inlines it into the client, so it arrives as a build argument. The server's
+# secrets stay runtime-only: the build validates src/.env.schema, not them.
+ARG PUBLIC_POSTHOG_KEY
+ENV APP_ENV=production
+
 # Opt-in only (see misc/vite/obfuscateAssets.ts and misc/obfuscatti/README.md):
 # defaults to obscura-rs, unchanged from before this arg existed. Building
 # misc/obfuscatti's native binding here, from source, rather than copying in
@@ -31,7 +37,7 @@ COPY . .
 # involved, same reasoning as installing rustup via curl above.
 ARG OBFUSCATE_ENGINE=obscura
 ENV OBFUSCATE_ENGINE=${OBFUSCATE_ENGINE}
-RUN if [ "$OBFUSCATE_ENGINE" = "obfuscatti" ]; then \
+RUN if [ "$OBFUSCATE_ENGINE" = "obfuscatti" ] || [ "$OBFUSCATE_ENGINE" = "obfuscatti-shared" ]; then \
         curl -sSfL https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz -o /tmp/zig.tar.xz && \
         tar -xf /tmp/zig.tar.xz -C /usr/local && \
         rm /tmp/zig.tar.xz && \
@@ -61,6 +67,7 @@ WORKDIR /app
 COPY --from=builder /app /app
 
 ENV REVERSE_PROXY=true
+ENV APP_ENV=production
 
 EXPOSE 9876
 

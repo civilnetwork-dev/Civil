@@ -2,8 +2,9 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { deleteSessionCookie, setSessionCookie } from "better-auth/cookies";
 import { anonymous, genericOAuth, patreon } from "better-auth/plugins";
+import { ENV } from "varlock/env";
 
-import { getClassLinkConfig, optionalEnv, requireEnv } from "../env";
+import { getClassLinkConfig } from "../env";
 import { convertAnonymousUser } from "./anonymousConversion";
 import {
     classLinkAccountLinking,
@@ -18,6 +19,8 @@ export const classLinkConfig = getClassLinkConfig();
 export const auth = betterAuth({
     database: drizzleAdapter(db, {
         provider: "pg",
+        // Roll back a new user if attaching its provider identity fails.
+        transaction: true,
         schema: {
             user: users,
             session: sessions,
@@ -25,8 +28,8 @@ export const auth = betterAuth({
             verification: verifications,
         },
     }),
-    secret: requireEnv("BETTER_AUTH_SECRET"),
-    baseURL: optionalEnv("BETTER_AUTH_URL", "http://localhost:9876"),
+    secret: ENV.BETTER_AUTH_SECRET,
+    baseURL: ENV.BETTER_AUTH_URL || "http://localhost:9876",
     basePath: "/api/auth",
     // A POST that carries any cookie gets better-auth's Origin check, and
     // PostHog and the ad scripts set cookies before the anonymous sign-in in
@@ -84,8 +87,8 @@ export const auth = betterAuth({
                     ? [classLinkProvider(classLinkConfig)]
                     : []),
                 patreon({
-                    clientId: requireEnv("PATREON_CLIENT_ID"),
-                    clientSecret: requireEnv("PATREON_CLIENT_SECRET"),
+                    clientId: ENV.PATREON_CLIENT_ID,
+                    clientSecret: ENV.PATREON_CLIENT_SECRET,
                 }),
             ],
         }),

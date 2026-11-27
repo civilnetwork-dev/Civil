@@ -1,7 +1,8 @@
 [package]
 name = "wisp-server-fast"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
+rust-version = "1.88"
 
 [lib]
 crate-type = ["cdylib"]
@@ -9,32 +10,37 @@ crate-type = ["cdylib"]
 [dependencies]
 napi = { version = "3", features = ["napi8"] }
 napi-derive = "3"
-tokio = { version = "1", features = ["full"] }
-sockudo-ws = "3"
-papaya = "0.2"
-parking_lot = "0.13"
-ahash = "0.8"
-json-steroids = "0.3"
-json-steroids-derive = "0.3"
-smallvec = { version = "1", features = ["union"] }
-argon2 = "0.6"
-xxhash-rust = { version = "0.8", features = ["xxh3"] }
-futures-util = { version = "0.3", features = ["sink"] }
+tokio = { version = "1", features = [
+    "rt-multi-thread",
+    "net",
+    "io-util",
+    "time",
+    "sync",
+    "macros",
+] }
 bytes = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-log = "0.4"
-env_logger = "0.11"
+socket2 = { version = "0.6", features = ["all"] }
+parking_lot = "0.13"
+# Key authentication (ed25519), password hashes (SHA-256) and the random
+# challenges and bridge tickets, as finalwisp does it.
+ring = "0.17"
+rustls-pki-types = { version = "1", features = ["std"] }
+sha1_smol = "1"
+# The built-in resolver (`dns_own`, `dns_server`).
+hickory-resolver = "0.26"
+# The server's own interface addresses, refused as targets unless `allow_self`.
+if-addrs = "0.15"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
-socket2 = { version = "0.6", features = ["all"] }
 
 [build-dependencies]
 napi-build = "2"
 
 [profile.release]
 opt-level = 3
-lto = "thin"
+lto = "fat"
 codegen-units = 1
 strip = true

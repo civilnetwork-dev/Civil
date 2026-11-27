@@ -48,8 +48,10 @@ hashes and the run produced zero page errors.
 
 The receipt in `offscreen-replay.json` contains the observed request paths,
 readiness message and results. The fixture port preserves JavaScript
-objects for inspection. Chrome's actual extension transport and the
-managed worker's connection lifecycle still need direct verification.
+objects for inspection. A later native replay covers the image conversion
+port and offscreen document recreation. The managed worker's connection
+lifecycle remains unverified.
+[Native replay](filter-audit-2026-11-15-bundle-publication.md#native-offscreen-messaging)
 The codec check records support and leaves actual encoding untested.
 
 ## Iframe, ICE and Atlas detection follow-up

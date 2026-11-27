@@ -7,7 +7,7 @@ import {
     onHistoryChange,
 } from "~/api/history";
 import HistoryFullNotice from "~/components/HistoryFullNotice";
-import { IconClock, IconClose, IconWorld } from "~/components/icons";
+import { IconClock, IconClose, IconTrash, IconWorld } from "~/components/icons";
 import Anno from "~/components/schematic/Anno";
 import Lookup from "~/components/schematic/Lookup";
 import Rule from "~/components/schematic/Rule";
@@ -241,6 +241,7 @@ function HistoryActions(props: { history: HistoryState }) {
                     shows a handful of rows, so "clear" alone reads as "clear
                     these" when it actually deletes the whole record. */}
                 <ArmedKey
+                    icon={<IconTrash size={13} />}
                     label="Clear all"
                     armedLabel={`Click again to delete ${String(props.history.entries().length)}`}
                     onConfirm={() => void props.history.clear()}

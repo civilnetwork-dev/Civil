@@ -20,6 +20,39 @@ if (!(process.env.NODE_OPTIONS ?? "").includes(experimentalFlag)) {
 }
 
 /**
+ * Placeholder credentials for the test environment.
+ *
+ * Several modules under test transitively import misc/database/db.ts or
+ * cache.ts, which read ENV at module scope. Neither driver actually connects
+ * on import (postgres.js is lazy and ioredis is configured with
+ * `lazyConnect: true`) so dummy values are enough to let the modules load.
+ *
+ * Real values in the environment win, so this never silently overrides a
+ * deliberately configured test database.
+ */
+const TEST_ENV_DEFAULTS: Record<string, string> = {
+    APP_ENV: "test",
+    DATABASE_URL: "postgresql://civil:test@127.0.0.1:5432/civil_test",
+    REDIS_URL: "redis://127.0.0.1:6379",
+    BETTER_AUTH_SECRET: "test-secret-at-least-32-characters-long",
+    PATREON_CLIENT_ID: "test-client-id",
+    PATREON_CLIENT_SECRET: "test-client-secret",
+    IBOSS_SECURITY_KEY: "test-iboss-key",
+    // Optional ClassLink stays disabled unless a test configures a mock provider.
+    CLASSLINK_ISSUER: "",
+    CLASSLINK_CLIENT_ID: "",
+    CLASSLINK_CLIENT_SECRET: "",
+};
+
+for (const [key, value] of Object.entries(TEST_ENV_DEFAULTS)) {
+    process.env[key] ??= value;
+}
+
+// Resolves .env.schema once, here: workers inherit the result in process.env,
+// and tests/setup.ts initialises ENV from it without running the CLI again.
+await import("varlock/auto-load");
+
+/**
  * Deliberately does NOT reuse vite.config.ts.
  *
  * That config runs the TanStack Router codegen and @solidjs/vite-plugin's start

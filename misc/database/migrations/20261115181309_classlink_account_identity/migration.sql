@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "accounts_classlink_identity_idx" ON "accounts" ("account_id") WHERE "provider_id" = 'classlink';

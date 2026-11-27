@@ -26,8 +26,7 @@ const minified: OutputOptions = {
     charset: "ascii",
 };
 
-// Every bundle is an IIFE except the bare-mux transport, which bare-mux
-// imports as an ES module.
+// Every bundle is an IIFE.
 async function bundle(input: string, output: OutputOptions) {
     const build = await rolldown({
         input,
@@ -69,11 +68,4 @@ await bundle("./service/sw.ts", {
     ...minified,
     name: "sw",
     entryFileNames: "sw.js",
-});
-
-// Left unminified, as it always shipped.
-await bundle("./baremux/transport.ts", {
-    dir: join(outDir, "baremux-transport"),
-    format: "es",
-    entryFileNames: "index.mjs",
 });

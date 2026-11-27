@@ -8,6 +8,35 @@ import { getExtensionFile } from "$config/shared/extensionFile";
 import { PROXY_PREFIX } from "$config/shared/runtimeScripts";
 import { decode, encode } from "$config/shared/xorCodec";
 
+import {
+    defaultPolicy,
+    externalizeScripts,
+    InlineScripts,
+} from "../../wisp/browser/csp";
+import { serveWisp } from "../../wisp/browser/sw";
+import {
+    apiResponse,
+    bundledBlocked,
+    isApiPath,
+    serveApiHost,
+} from "./isolatedApi";
+
+/**
+ * Civil as an Isolated Web App (`bun run build:iwa`). Its CSP refuses
+ * inline scripts and wants Trusted Types, here too, and the pages it
+ * proxies share the app's origin, so they would share its Direct Sockets.
+ */
+const ISOLATED = self.location.protocol === "isolated-app:";
+const inlineScripts = new InlineScripts();
+if (ISOLATED) {
+    // importScripts takes a TrustedScriptURL under the app's CSP
+    defaultPolicy();
+    // pages that reach the Wisp engine through this worker (misc/wisp/browser/sw.ts)
+    serveWisp(self as unknown as ServiceWorkerGlobalScope);
+    // and the server's API, which the engine's window answers (./isolatedApi.ts)
+    serveApiHost(self as unknown as ServiceWorkerGlobalScope);
+}
+
 importScripts("/scramjetController/controller.sw.js");
 
 if (navigator.userAgent.includes("Firefox")) {
@@ -511,6 +540,13 @@ async function checkBanned(originalUrl: string): Promise<boolean> {
     const cached = bannedCache.get(hostname);
     if (cached && Date.now() < cached.expiresAt) return cached.banned;
 
+    // the app has no server to ask: its build bundled the list
+    if (ISOLATED)
+        return bundledBlocked().then(
+            list => list.has(hostname),
+            () => false,
+        );
+
     try {
         const res = await fetch(
             `/api/checkBanned?url=${encodeURIComponent(originalUrl)}`,
@@ -613,6 +649,9 @@ async function civilPathResponse(
     request: Request,
     url: URL,
 ): Promise<Response | null> {
+    const moved = ISOLATED && inlineScripts.response(url.pathname);
+    if (moved) return moved;
+
     if (url.protocol === "chrome-extension:") {
         try {
             return await fetch(request);
@@ -721,11 +760,45 @@ async function swResponse(event: FetchEvent) {
     const civilResponse = await civilPathResponse(request, url);
     if (civilResponse) return civilResponse;
 
+    if (ISOLATED && url.origin === self.location.origin && isApiPath(url.pathname))
+        return apiResponse(self as unknown as ServiceWorkerGlobalScope, event);
+
     if (!url.pathname.startsWith(PROXY_PREFIX)) {
         return fetch(request);
     }
 
     return proxiedResponse(event, request);
+}
+
+/** A proxied page may not use the app's sockets, nor may its frames and workers. */
+const NO_SOCKETS = "direct-sockets=(), local-network=(), loopback-network=()";
+
+/**
+ * A response for the app's CSP: a page's inline scripts move to files this
+ * worker serves; a proxied page also loses the app's Direct Sockets.
+ */
+async function forIsolatedApp(
+    response: Response,
+    request: Request,
+): Promise<Response> {
+    const html = /text\/html/i.test(response.headers.get("content-type") ?? "");
+    const proxied = new URL(request.url).pathname.startsWith(PROXY_PREFIX);
+    // a redirect or an opaque answer passes as it is
+    const plain = response.status < 200 || response.type === "opaqueredirect";
+    // the bundle's own pages were fixed when it was packed (response.url set);
+    // what this worker made, proxied or its own (response.url ""), is fixed here
+    const made = html && response.url === "";
+    if (plain || (!made && !(proxied && request.mode === "navigate")))
+        return response;
+    const headers = new Headers(response.headers);
+    if (proxied) headers.set("Permissions-Policy", NO_SOCKETS);
+    const init = { status: response.status, statusText: response.statusText, headers };
+    if (!made) return new Response(response.body, init);
+    headers.delete("content-length");
+    const text = await externalizeScripts(await response.text(), code =>
+        inlineScripts.put(code),
+    );
+    return new Response(text, init);
 }
 
 self.addEventListener("install", (event: ExtendableEvent) => {
@@ -738,7 +811,9 @@ self.addEventListener("activate", (event: ExtendableEvent) => {
 
 self.addEventListener("fetch", (event: FetchEvent) => {
     event.respondWith(
-        swResponse(event).catch(() => {
+        swResponse(event)
+            .then(r => (ISOLATED ? forIsolatedApp(r, event.request) : r))
+            .catch(() => {
             const raw = event.request.url;
             const decoded = decodeProxiedUrl(raw);
             if (

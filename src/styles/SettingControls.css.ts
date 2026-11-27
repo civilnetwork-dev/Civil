@@ -9,8 +9,11 @@ import {
     LIFT,
     PLATE,
     ROW_UP,
+    SPRING_OPEN,
     TABLET,
+    UNSPOOL_ROW,
     WELL,
+    WIND_LINE,
 } from "./material.css";
 import { ANNO, FONT_MONO, FONT_SANS, toggle } from "./schematic.css";
 import { vars } from "./theme.css";
@@ -159,18 +162,61 @@ export const selectControl = style({
     cursor: "pointer",
 });
 
+// Icefield's unspool (material.css.ts): the line winds round the well, then
+// springs into the list. Only where the browser draws the list itself and can
+// spring it to its content size; elsewhere (Firefox) the list opens at once.
+const SPRINGS =
+    "(appearance: base-select) and (interpolate-size: allow-keywords)";
+
 // The open list is a plate like the context menu: 6px inset rows that rise
 // under the pointer or keyboard, and a cobalt check on the gutter beside the
 // chosen one.
 globalStyle(`${selectControl}::picker(select)`, {
     ...PLATE,
     appearance: BASE_SELECT,
-    border: "none",
-    borderRadius: "14px",
-    padding: "6px",
+    // Clear at rest; it carries the line while the list springs open. The
+    // plate's light starts at the outer edge, so the rim shows no seam.
+    border: "2px solid transparent",
+    backgroundOrigin: "border-box",
+    // The well's corner, so the line keeps its shape as it springs.
+    borderRadius: "12px",
+    padding: "4px",
     marginBlock: "6px",
     color: vars.color.firn,
+    "@supports": {
+        [SPRINGS]: {
+            interpolateSize: "allow-keywords",
+            animation: SPRING_OPEN,
+        },
+    },
 });
+
+// While the list is open the line is the only cobalt on the well: the focus
+// rim waits until the list closes.
+globalStyle(`${well}:has(${selectControl}:open)`, {
+    boxShadow: WELL.boxShadow,
+});
+
+// The rect the line winds along, a pixel inside the well's edge.
+export const selectLoop = style({
+    position: "absolute",
+    top: "1px",
+    left: "1px",
+    width: "calc(100% - 2px)",
+    height: "calc(100% - 2px)",
+    overflow: "visible",
+    pointerEvents: "none",
+    display: "none",
+    "@supports": {
+        [SPRINGS]: {
+            selectors: {
+                [`${well}:has(${selectControl}:open) &`]: { display: "block" },
+            },
+        },
+    },
+});
+
+export const selectLoopLine = style(WIND_LINE);
 
 const OPTION = `${selectControl} option`;
 
@@ -180,7 +226,19 @@ globalStyle(OPTION, {
     borderRadius: "8px",
     cursor: "pointer",
     transition: LIFT,
+    "@supports": { [SPRINGS]: UNSPOOL_ROW },
 });
+
+// The picker is not matched by global.css.ts's `*` reduce-motion rule.
+globalStyle(`${selectControl}::picker(select), ${OPTION}`, {
+    "@media": {
+        "(prefers-reduced-motion: reduce)": { animation: "none" },
+    },
+});
+globalStyle(
+    `[data-motion="reduce"] ${selectControl}::picker(select), [data-motion="reduce"] ${OPTION}`,
+    { animation: "none" },
+);
 
 globalStyle(`${OPTION}:hover, ${OPTION}:focus-visible`, ROW_UP);
 

@@ -12,8 +12,6 @@ export const runtimeAssets = {
     bare: "/_runtime/request",
     libcurl: "/_runtime/channel",
     epoxy: "/_runtime/socket",
-    mux: "/_runtime/worker",
-    muxTransport: "/_runtime/bridge",
 } as const;
 
 /**
@@ -38,5 +36,7 @@ export const engineNames = {
     legacyDatabase: "__scramjet_controller",
     injected: "rt-injected",
     attribute: "rt-attr",
+    frameName: "rt-frame-",
+    header: "x-rt-",
     wasmScript: "engine.wasm.js",
 } as const;

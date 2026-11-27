@@ -1,7 +1,7 @@
 import { createSignal, onSettled, Show } from "solid-js";
 
 import { IconArrowRight, IconSearch } from "~/components/icons";
-import { WS_URL } from "~/lib/browserHelpers";
+import { type SuggestionSocket, suggestionSocket } from "~/lib/browserHelpers";
 import genBCKey from "~/lib/genBCKey";
 import { getSetting } from "~/lib/settings";
 import { hasServiceWorker } from "~/lib/swUtils";
@@ -24,9 +24,9 @@ interface Props {
 /** Live suggestions over a WebSocket, when the setting allows them. */
 function openSuggestionSocket(
     onSuggestions: (suggestions: string[]) => void,
-): WebSocket | null {
+): SuggestionSocket | null {
     if (!getSetting("suggestLive")) return null;
-    const ws = new WebSocket(WS_URL);
+    const ws = suggestionSocket();
     ws.onmessage = event => {
         try {
             const { suggestions } = JSON.parse(event.data);
@@ -86,7 +86,7 @@ function SearchForm(props: {
 }
 
 function requestSuggestions(
-    ws: WebSocket | null,
+    ws: SuggestionSocket | null,
     value: string,
     onSuggestions: Props["onSuggestions"],
 ) {
@@ -112,7 +112,7 @@ export default function SearchBarInput(props: Props) {
     // Read after hydration: the server has no navigator, and every proxy
     // engine in Civil needs a service worker.
     const [supported, setSupported] = createSignal(true);
-    let ws: WebSocket | null = null;
+    let ws: SuggestionSocket | null = null;
     let inputRef: HTMLInputElement | undefined;
 
     const channel = new BroadcastChannel(genBCKey("typed_search"));

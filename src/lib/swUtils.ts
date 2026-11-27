@@ -1,7 +1,6 @@
 import { getFilters } from "$config/service/filterDetect";
-import { runtimeAssets } from "$config/shared/runtimeScripts";
-import * as BareMux from "@mercuryworkshop/bare-mux";
 
+import { captureChange, isProductionHost } from "~/lib/analytics";
 import { getSetting } from "~/lib/settings";
 
 type FilterCheckResult =
@@ -14,17 +13,14 @@ type FilterCheckResult =
           message: string;
       };
 
-function isProductionHost(): boolean {
-    return window.location.host === "civil.quartinal.me";
-}
-
 function trackFilterInformation(data: FilterCheckResult): void {
     if (data.type === "CHECK_FILTERS_RESULT") {
-        if (isProductionHost()) {
-            window.posthog?.capture("filters_detected", {
-                filters: data.filters,
-            });
-        }
+        captureChange(
+            "filters_detected",
+            "civil:filters:reported",
+            JSON.stringify(data.filters.toSorted()),
+            { filters: data.filters },
+        );
 
         localStorage.setItem("detectedFilters", JSON.stringify(data.filters));
         window.dispatchEvent(
@@ -100,74 +96,4 @@ async function registerSw(): Promise<void> {
     }
 }
 
-/**
- * bare-mux reaches for a bare `SharedWorker` identifier, so on engines without
- * it (WebKit entirely, Chrome on Android) it throws `ReferenceError:
- * SharedWorker is not defined` rather than its own error. That rejection used
- * to escape SearchBar's `ready` promise, and since every navigation awaits
- * `ready`, the search bar went permanently dead with nothing on screen.
- * Scramjet carries its own transport and does not need bare-mux, so the honest
- * behaviour is to skip the bare path and let the rest of setup finish.
- */
-function hasSharedWorker(): boolean {
-    return (
-        typeof (globalThis as { SharedWorker?: unknown }).SharedWorker !==
-        "undefined"
-    );
-}
-
-/**
- * bare-mux records its worker path in localStorage under `bare-mux-path`, for
- * BareClient instances to find. Civil creates none, and Aristotle Student
- * reads the key as a proxy marker, so it is removed as soon as bare-mux has
- * set it.
- */
-function forgetBareMuxPath(): void {
-    try {
-        localStorage.removeItem("bare-mux-path");
-    } catch {}
-}
-
-async function setupBareMux(): Promise<void> {
-    // bare-mux adds listeners to navigator.serviceWorker, so it throws a
-    // TypeError when the browser has no service worker. registerSw already
-    // reports that case.
-    if (!hasServiceWorker()) return;
-
-    if (!hasSharedWorker()) {
-        console.warn(
-            "[civil] SharedWorker unavailable; bare transport disabled, scramjet still active.",
-        );
-        return;
-    }
-
-    const connection = new BareMux.BareMuxConnection(
-        `${runtimeAssets.mux}/worker.js`,
-    );
-    forgetBareMuxPath();
-    const bareServerUrl = `${location.origin}/bare/`;
-
-    async function setTransport(): Promise<void> {
-        await connection.setTransport(
-            `${runtimeAssets.muxTransport}/index.mjs`,
-            [bareServerUrl],
-        );
-        forgetBareMuxPath();
-    }
-
-    await setTransport();
-
-    const channel = new BroadcastChannel("bare-mux");
-
-    channel.addEventListener("message", async (event: MessageEvent) => {
-        if (event.data?.type !== "refreshPort") return;
-
-        try {
-            await setTransport();
-        } catch (error) {
-            console.error("Failed to refresh BareMux transport:", error);
-        }
-    });
-}
-
-export { checkFiltersNow, hasServiceWorker, registerSw, setupBareMux };
+export { checkFiltersNow, hasServiceWorker, registerSw };

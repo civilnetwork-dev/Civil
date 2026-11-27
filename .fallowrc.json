@@ -9,13 +9,21 @@
         "src/entry-client.tsx",
         "src/entry-server.tsx",
         "misc/config/bundle.ts",
-        "misc/config/baremux/transport.ts",
         "misc/config/scramjet/scramjetInit.ts",
         "misc/config/service/*.ts",
         "misc/browserApiEmulators/extensions/chrome/shim/index.ts",
         "misc/filterProbe/harness.ts",
         "misc/filterProbe/downloadBundles.ts",
         "misc/filters/**/example.ts",
+        // finalwisp's benchmark suite starts it (misc/wisp/bench/matrix.json).
+        "misc/wisp/bench/serve.ts",
+        // The browser engine's worker, an input the IWA plugin
+        // (misc/wisp/browser/vite.ts) bundles by path, and its benchmark:
+        // run.ts runs as `bun <file>`, starts load.ts and bundles page.ts.
+        "misc/wisp/browser/worker.ts",
+        "misc/wisp/browser/bench/*.ts",
+        // the iwa-e2e block runs it as `bun misc/wisp/browser/e2e.ts`
+        "misc/wisp/browser/e2e.ts",
         "tests/**/*.test.{ts,tsx}",
         // Claude Code runs it as `bun <file>` from .claude/settings.json.
         ".claude/hooks/*.ts"
@@ -26,7 +34,8 @@
     "ignorePatterns": [
         "public/**",
         "misc/wisp/native/index.*",
-        "src/routeTree.gen.ts"
+        "src/routeTree.gen.ts",
+        "types/env.d.ts"
     ],
 
     // Shared foundations that nearly every feature imports by design, so their
@@ -87,6 +96,10 @@
         ]
     },
 
+    // Kiri, the container engine misc/filterProbe/dockerStack.ts drives, is
+    // installed on the machine, not through npm.
+    "ignoreBinaries": ["kiri"],
+
     // Real dependencies that no import statement names, so fallow cannot see
     // the edge: the Mercury Workshop transports are served to the browser
     // straight out of node_modules by run.ts, and epoxy-tls ships bundled
@@ -102,7 +115,10 @@
         "@mercuryworkshop/libcurl-transport",
         "@mercuryworkshop/scramjet-controller",
         "fake-indexeddb",
-        "rollup-plugin-visualizer"
+        "rollup-plugin-visualizer",
+        // the Isolated Web App build's bundle writer and signer (misc/wisp/browser/vite.ts)
+        "wbn",
+        "wbn-sign"
     ],
 
     // Modules whose exports are a deliberate public surface rather than a set
@@ -119,6 +135,9 @@
         { "file": "misc/extensionHost/**", "exports": ["*"] },
         { "file": "misc/tunnel/**", "exports": ["*"] },
         { "file": "misc/browserApiEmulators/**", "exports": ["*"] },
-        { "file": "misc/filters/**", "exports": ["*"] }
+        { "file": "misc/filters/**", "exports": ["*"] },
+        // The browser Wisp SDK's page side: Civil uses the transports, other
+        // pages of an app reach the engine through the service worker.
+        { "file": "misc/wisp/browser/client.ts", "exports": ["*"] }
     ]
 }

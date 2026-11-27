@@ -3,8 +3,19 @@ node_modules
 .output
 .git
 .vscode
+# Compose passes runtime credentials through environment variables.
+.env
+.env.*
+# The schema, not values: run.ts validates the environment against it.
+!.env.schema
 dist
-misc/wisp/native/target
+# Gitignored build and download leftovers, at any depth (.gitignore's
+# `target/`), so a local build context matches a clean checkout: these ~0.9 GB
+# went into every rebuild twice (COPY . . and the runtime stage's copy) and
+# helped fill Kiri's WSL disk.
+**/target
+misc/schoolDistricts/data/tmp
+.playwright-mcp
 misc/wisp/zig-client/.zig-cache
 misc/wisp/zig-client/zig-out
 misc/obfuscatti/.zig-cache

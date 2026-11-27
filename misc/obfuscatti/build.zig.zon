@@ -33,8 +33,8 @@
     // internet connectivity.
     .dependencies = .{
         .yuku = .{
-            .url = "git+https://github.com/yuku-toolchain/yuku.git?ref=v0.24.1#24dad1265233f485d1638e7eb6342e87de909138",
-            .hash = "yuku-0.24.1-m6ransiIEgDTkxduDAuzN30thy7V11jWrqrT9J7-SBJZ",
+            .url = "git+https://github.com/yuku-toolchain/yuku.git?ref=v0.28.1#f215d1f25322751162ec46219dfde5c7314396c4",
+            .hash = "yuku-0.28.1-m6ranlJgEgBGA8toM19dn4bx1WCRA_L8h6mODbQSC4QW",
         },
         .napi_zig = .{
             .url = "git+https://github.com/yuku-toolchain/napi-zig.git#2ef8928d9cdf70af1cc6b17928f506c0a5ca0076",

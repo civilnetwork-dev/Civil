@@ -1,0 +1,55 @@
+diff --git a/dist/plugins/generic-oauth/index.mjs b/dist/plugins/generic-oauth/index.mjs
+index 405908262ece1922309b0583cc13a6a983ff76d4..2aac9739f95c58ba0f53d955554e4a59a08ba7ba 100644
+--- a/dist/plugins/generic-oauth/index.mjs	
++++ b/dist/plugins/generic-oauth/index.mjs	
+@@ -23,7 +23,7 @@ function isClientSecretTokenEndpointAuth(tokenEndpointAuth) {
+ 	return tokenEndpointAuth?.method === "client_secret_basic" || tokenEndpointAuth?.method === "client_secret_post";
+ }
+ /** A request waits on a discovery retry, so bound it (the SSO plugin uses 10s too). */
+-const DISCOVERY_RETRY_TIMEOUT_MS = 1e4;
++const DISCOVERY_TIMEOUT_MS = 1e4;
+ const MAX_DISCOVERY_REDIRECTS = 5;
+ /**
+ * Providers skipped because startup discovery failed. Init stores them on each auth
+@@ -129,6 +129,10 @@ const genericOAuth = (options) => {
+ 					ctx.logger.error(`Discovery fetch failed for "${c.providerId}": ${err}`);
+ 					return null;
+ 				});
++				if (c.expectedIssuer !== void 0 && discovered?.issuer !== c.expectedIssuer) {
++					ctx.logger.error(`Provider "${c.providerId}": discovery issuer does not match the configured issuer. Provider skipped.`);
++					continue;
++				}
+ 				if (discovered) {
+ 					authorizationUrl ??= discovered.authorization_endpoint;
+ 					tokenUrl ??= discovered.token_endpoint;
+@@ -326,7 +330,7 @@ const genericOAuth = (options) => {
+ 		const pendingDiscovery = getPendingDiscovery(ctx);
+ 		const pending = pendingDiscovery?.get(providerId);
+ 		if (!pending) return;
+-		const [provider] = await buildProviders([pending], ctx, DISCOVERY_RETRY_TIMEOUT_MS);
++		const [provider] = await buildProviders([pending], ctx, DISCOVERY_TIMEOUT_MS);
+ 		if (!provider || !pendingDiscovery?.delete(providerId)) return;
+ 		ctx.socialProviders.unshift(provider);
+ 	};
+@@ -338,7 +342,7 @@ const genericOAuth = (options) => {
+ 		id: "generic-oauth",
+ 		version: PACKAGE_VERSION,
+ 		init: async (ctx) => {
+-			const genericProviders = await buildProviders(options.config, ctx);
++			const genericProviders = await buildProviders(options.config, ctx, DISCOVERY_TIMEOUT_MS);
+ 			const built = new Set(genericProviders.map((p) => p.id));
+ 			const genericOAuthPendingDiscovery = new Map(options.config.filter((c) => !built.has(c.providerId)).map((c) => [c.providerId, c]));
+ 			const existingIds = new Set(ctx.socialProviders.map((p) => p.id));
+diff --git a/dist/plugins/generic-oauth/types.d.mts b/dist/plugins/generic-oauth/types.d.mts
+index ae3092aa6561f7dd22d4eacff8d50b7a84102266..04bb08558ed9027d6c5977b14c7068d829b40d66 100644
+--- a/dist/plugins/generic-oauth/types.d.mts	
++++ b/dist/plugins/generic-oauth/types.d.mts	
+@@ -39,6 +39,8 @@ export interface GenericOAuthConfig<ID extends string = string> {
+    * If provided, the authorization and token endpoints will be fetched from this URL.
+    */
+   discoveryUrl?: string | undefined;
++  /** Exact issuer expected from the discovery document. */
++  expectedIssuer?: string | undefined;
+   /**
+    * Require discovery to provide the issuer and JWKS metadata needed to verify
+    * ID tokens before this provider is registered.

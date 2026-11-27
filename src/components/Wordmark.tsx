@@ -6,30 +6,30 @@ import { vars } from "~/styles/theme.css";
 import * as s from "~/styles/Wordmark.css";
 
 export type WordmarkProps = {
-    /** Rendered width in px. Height follows the 1729.44 × 226.6 ratio. */
+    /** Rendered width in px. Height follows the 1799.04 × 226.6 ratio. */
     width?: number;
     class?: string;
 };
 
 /**
- * The stone, one path per course so each can move on hover: the top course,
- * then left and right of the door for each course below it.
+ * The route: a C that comes in along the top, bends round the block, and
+ * runs on past it along the bottom. On the 16-unit grid scaled to cap
+ * height plus the block's overhang (one unit = 56/3): band two units, outer
+ * radius four, top arm ending one unit past the bend, bottom arm reaching
+ * fifteen.
  */
-const COURSES = [
-    "M0 0H128V56H0Z",
-    "M0 64H128A64 64 0 0 0 66.03 112H0Z",
-    "M128 64H192V112H128Z",
-    "M0 120H64V168H0Z",
-    "M128 120H192V168H128Z",
-    "M0 176H64V224H0Z",
-    "M128 176H192V224H128Z",
-];
+const ROUTE =
+    "M112 0H74.67A74.67 74.67 0 0 0 0 74.67V149.33A74.67 74.67 0 0 0 74.67 224H261.33V186.67H74.67A37.33 37.33 0 0 1 37.33 149.33V74.67A37.33 37.33 0 0 1 74.67 37.33H112Z";
 
 /**
- * The door: where the two slabs overlap. The zero-length H is its right jamb,
- * which moves on hover as the slabs slide together.
+ * The filter's block, one unit clear of the route on every side it faces,
+ * its two near corners concentric with the bend.
  */
-const DOOR = "M64 224V128A64 64 0 0 1 128 64H128V224Z";
+const BLOCK =
+    "M74.67 56H168V168H74.67A18.67 18.67 0 0 1 56 149.33V74.67A18.67 18.67 0 0 1 74.67 56Z";
+
+/** The caps sit one gap (75 units) clear of the route's longer arm. */
+const CAPS_SHIFT = 69.6;
 
 /**
  * CIVIL PROXY, one path per letter, each holding its own counters, filled
@@ -60,21 +60,18 @@ const LETTERS = [
 ];
 
 /**
- * Civil Proxy's lockup: the Doorway, then CIVIL PROXY.
+ * Civil Proxy's lockup: the Bypass mark, then CIVIL PROXY.
  *
- * The Doorway is two stone slabs, a tall square one and a shorter one with a
- * quadrant on its top-left corner, combined by XOR: where they overlap, a door
- * opens through both, the same rule as Civil's URL codec. The door's head is
- * the short slab's quadrant and its lintel is the tall slab standing above the
- * short one, so the door is exactly one cap tall. Where the two outlines cross,
- * at the door's top-right corner, the slabs touch at a single point: that kiss
- * is the visible proof of the overlap, so keep it. The stone is cut into
- * courses on the 16-unit grid, the first joint landing on the door's head.
+ * Bypass is what a proxy does for its user: the route (cobalt, the user's
+ * traffic) comes in along the top, bends round the filter's block (firn)
+ * and runs on past it, and the bend is Civil's C. The two never touch: the
+ * route keeps one grid unit clear of the block, the same pass-by rule the
+ * icon set follows. Drawn on the 16-unit grid, so the favicon is pixel-true.
  *
  * The caps are IBM Plex Sans Bold outlines grown 20 units and tracked 44, so
  * the name cannot be retyped in the UI font. PROXY's X is rebuilt from its two
- * bars, combined by the same XOR, which knocks a diamond out of the crossing.
- * Both slabs stand on the type baseline with the short one's top at cap height.
+ * bars, combined by even-odd, which knocks a diamond out of the crossing.
+ * The mark stands on the type baseline and rises above cap height.
  *
  * Keep the geometry in sync with public/assets/civil-wordmark.svg,
  * public/favicon.ico and the mark in LoadingAnimation.tsx.
@@ -85,9 +82,9 @@ export function Wordmark(props: WordmarkProps): JSX.Element {
     return (
         <svg
             xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 1729.44 226.6"
+            viewBox="0 0 1799.04 226.6"
             width={w()}
-            height={(w() * 226.6) / 1729.44}
+            height={(w() * 226.6) / 1799.04}
             class={[s.wordmark, props.class]}
             role="img"
             aria-label="Civil Proxy"
@@ -95,13 +92,13 @@ export function Wordmark(props: WordmarkProps): JSX.Element {
             onAnimationEnd={actEnd}
             onAnimationCancel={actEnd}
         >
-            <g fill={vars.color.firn}>
-                {COURSES.map(d => (
-                    <path d={d} />
-                ))}
-            </g>
-            <path fill={vars.color.cobalt} d={DOOR} />
-            <g fill={vars.color.firn} fill-rule="evenodd">
+            <path fill={vars.color.cobalt} d={ROUTE} />
+            <path fill={vars.color.firn} d={BLOCK} />
+            <g
+                fill={vars.color.firn}
+                fill-rule="evenodd"
+                transform={`translate(${CAPS_SHIFT} 0)`}
+            >
                 {LETTERS.map(d => (
                     <path d={d} />
                 ))}

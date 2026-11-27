@@ -23,6 +23,8 @@ afterEach(() => {
 const invalidTokens = [
     ["issuer", { iss: "https://evil.example" }],
     ["audience", { aud: "another-client" }],
+    ["additional audience", { aud: [config.clientId, "another-client"] }],
+    ["authorized party", { azp: "another-client" }],
     ["expiry", { exp: 1 }],
     ["nonce", { nonce: "different-nonce" }],
     ["missing email", { email: undefined }],
@@ -96,6 +98,7 @@ it("completes a verified ClassLink flow behind Civil's TLS proxy", async () => {
     };
     const flow = await startFlow(proxiedAuth);
     state.nonce = flow.authorization.searchParams.get("nonce")!;
+    state.claims = { aud: [config.clientId], azp: config.clientId };
     expect(flow.authorization.searchParams.get("redirect_uri")).toBe(
         `${config.authOrigin}/api/auth/callback/classlink`,
     );
@@ -134,6 +137,37 @@ it.each(["badSignature", "missingToken"] as const)(
         expect(database.account).toHaveLength(0);
     },
 );
+
+it("returns a cancelled ClassLink callback to Settings without creating a session", async () => {
+    const { fetch } = mockClassLink();
+    const { auth, database } = createClassLinkTestAuth();
+    const flow = await startFlow(auth);
+    const query = new URLSearchParams({
+        error: "access_denied",
+        state: flow.authorization.searchParams.get("state")!,
+    });
+    const response = await auth.handler(
+        new Request(
+            `${config.authOrigin}/api/auth/callback/classlink?${query}`,
+            {
+                headers: { cookie: flow.cookie },
+            },
+        ),
+    );
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(
+        "/settings?error=access_denied",
+    );
+    expect(
+        fetch.mock.calls.some(([url]) => String(url).endsWith("/token")),
+    ).toBe(false);
+    expect(database.account).toHaveLength(0);
+    expect(database.session).toHaveLength(0);
+    expect((await completeFlow(auth, flow)).headers.get("location")).toContain(
+        "error=",
+    );
+    expect(database.account).toHaveLength(0);
+});
 
 it("rejects state tampering and replay", async () => {
     const { state } = mockClassLink();
@@ -195,6 +229,37 @@ it("never implicitly links an email match", async () => {
     expect(database.user).toHaveLength(1);
 });
 
+it("bounds startup discovery so other auth routes work and ClassLink can retry", async () => {
+    const { fetch, state } = mockClassLink();
+    const deadline = AbortSignal.abort();
+    const timeout = vi
+        .spyOn(AbortSignal, "timeout")
+        .mockReturnValueOnce(deadline);
+    try {
+        fetch.mockImplementationOnce(async (_input, init) => {
+            init?.signal?.throwIfAborted();
+            throw new Error(
+                "Discovery should receive an expired startup deadline",
+            );
+        });
+        const { auth, database } = createClassLinkTestAuth();
+        const session = await auth.handler(
+            new Request(`${config.authOrigin}/api/auth/get-session`),
+        );
+        expect(session.status).toBe(200);
+        expect(await session.json()).toBeNull();
+        expect(fetch.mock.calls[0]?.[1]?.signal).toBe(deadline);
+
+        const flow = await startFlow(auth);
+        state.nonce = flow.authorization.searchParams.get("nonce")!;
+        const callback = await completeFlow(auth, flow);
+        expect(callback.headers.get("location")).toContain("/settings");
+        expect(database.session).toHaveLength(1);
+    } finally {
+        timeout.mockRestore();
+    }
+});
+
 it("rejects discovery without JWKS rather than decoding an unverified identity", async () => {
     const { state } = mockClassLink();
     state.discovery = { jwks_uri: undefined };
@@ -213,17 +278,19 @@ it("rejects discovery without JWKS rather than decoding an unverified identity",
     expect(database.account).toHaveLength(0);
 });
 
-it("requires discovery issuer to agree with the configured identity issuer", async () => {
-    const { state } = mockClassLink();
+it("refuses to start ClassLink sign-in when discovery names a different issuer", async () => {
+    const { fetch, state } = mockClassLink();
     state.discovery.issuer = "https://different.example";
-    state.claims.iss = "https://different.example";
     const { auth, database } = createClassLinkTestAuth();
-    const flow = await startFlow(auth);
-    state.nonce = flow.authorization.searchParams.get("nonce")!;
-    expect((await completeFlow(auth, flow)).headers.get("location")).toContain(
-        "error=",
-    );
+
+    await expect(startFlow(auth)).rejects.toThrow("PROVIDER_NOT_FOUND");
+    const discovery = `${config.issuer}/.well-known/openid-configuration`;
+    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([
+        discovery,
+        discovery,
+    ]);
     expect(database.account).toHaveLength(0);
+    expect(database.session).toHaveLength(0);
 });
 
 it("links a freshly authenticated different email and preserves primary email", async () => {

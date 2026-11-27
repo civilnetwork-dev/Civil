@@ -7,6 +7,8 @@ vi.mock("~/lib/swUtils", () => ({
 }));
 vi.mock("./ui/PatreonLoginButton", () => ({ default: () => null }));
 
+import { FILTER_CONFIGS } from "~/lib/filterCheckVendors";
+
 import FilterCheckPage from "./FilterCheckPage";
 
 const VENDORS = [
@@ -53,9 +55,7 @@ it.each(VENDORS)(
         localStorage.setItem("detectedFilters", JSON.stringify([key]));
         const { container, unmount } = renderSolid(() => <FilterCheckPage />);
         expect(container.textContent).toContain(`Can't check ${name} yet`);
-        expect(button(container, name).getAttribute("aria-pressed")).toBe(
-            "false",
-        );
+        expect(button(container, name)).toBeUndefined();
         await submit(container);
         expect(
             vi
@@ -68,33 +68,18 @@ it.each(VENDORS)(
     },
 );
 
-it.each(VENDORS)("can select unsupported %s manually", async (_key, name) => {
+it("offers only checkable vendors that detection did not find", () => {
+    localStorage.setItem("detectedFilters", JSON.stringify(["goguardian"]));
     const { container, unmount } = renderSolid(() => <FilterCheckPage />);
-    const choice = button(container, name);
-    choice.click();
-    await vi.waitFor(() =>
-        expect(container.textContent).toContain(`Can't check ${name} yet`),
+    const offered = [
+        ...container.querySelectorAll('[aria-label="Filters to check"] button'),
+    ].map(el => el.textContent?.trim());
+    expect(offered).toEqual(
+        Object.entries(FILTER_CONFIGS)
+            .filter(([key]) => key !== "goguardian")
+            .map(([, config]) => config.name),
     );
-    expect(choice.getAttribute("aria-pressed")).toBe("true");
-    expect(localStorage.getItem("detectedFilters")).toBeNull();
-    expect(
-        (container.querySelector('button[type="submit"]') as HTMLButtonElement)
-            .disabled,
-    ).toBe(true);
-    await submit(container);
-    await new Promise(resolve => setTimeout(resolve, 0));
-    expect(container.querySelector("table")).toBeNull();
-    expect(
-        vi
-            .mocked(fetch)
-            .mock.calls.filter(([url]) =>
-                String(url).startsWith("/filterCheck/"),
-            ),
-    ).toHaveLength(0);
-    choice.click();
-    await vi.waitFor(() =>
-        expect(container.textContent).not.toContain(`Can't check ${name} yet`),
-    );
+    expect(container.textContent).toContain("Add any others your school uses.");
     unmount();
 });
 
@@ -127,11 +112,16 @@ it("uses detected exact keys and does not mistake related extensions for classif
 
 it("can remove a manual choice without changing detection", async () => {
     const { container, unmount } = renderSolid(() => <FilterCheckPage />);
+    expect(container.textContent).toContain(
+        "None detected. Choose the filters your school uses.",
+    );
     const choice = button(container, "Blocksi");
     choice.click();
     await vi.waitFor(() =>
         expect(choice.getAttribute("aria-pressed")).toBe("true"),
     );
+    // The check glyph, so a pick of several isn't told by fill alone.
+    expect(choice.querySelector("svg")).not.toBeNull();
     expect(
         (container.querySelector('button[type="submit"]') as HTMLButtonElement)
             .disabled,
@@ -140,6 +130,7 @@ it("can remove a manual choice without changing detection", async () => {
     await vi.waitFor(() =>
         expect(choice.getAttribute("aria-pressed")).toBe("false"),
     );
+    expect(choice.querySelector("svg")).toBeNull();
     expect(
         (container.querySelector('button[type="submit"]') as HTMLButtonElement)
             .disabled,

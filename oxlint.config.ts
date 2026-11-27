@@ -35,6 +35,8 @@ export default defineConfig({
         "misc/obfuscatti/**/*.js",
         "misc/wisp/native/index.*",
         "src/routeTree.gen.ts",
+        // Varlock rewrites it from .env.schema on every load.
+        "types/env.d.ts",
         // Fixtures are test inputs, not source: an intentionally empty
         // background script is the point of noop-extension.
         "**/fixtures/**",

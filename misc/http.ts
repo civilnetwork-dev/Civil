@@ -10,6 +10,24 @@ import type { Context } from "hono";
  */
 export type AppEnv = { Bindings: HttpBindings };
 
+type Peer = { remoteAddress?: string; remotePort?: number };
+
+let frontDoorClient: (socket: Peer) => string | undefined = () => undefined;
+
+/**
+ * run.ts puts the Wisp engine's front door on the public port, and the front
+ * door relays every connection to this server over loopback: `f` tells the
+ * client of such a socket (undefined for any other).
+ */
+export function setFrontDoorClient(f: (socket: Peer) => string | undefined) {
+    frontDoorClient = f;
+}
+
+/** The socket's peer: the client itself, also behind the front door. */
+export function socketPeer(socket: Peer): string | undefined {
+    return frontDoorClient(socket) ?? socket.remoteAddress;
+}
+
 /**
  * The visitor's address, resolved the way Express resolved `req.ip` with
  * `trust proxy: 1`. Without `REVERSE_PROXY` it is the socket's peer. Behind the
@@ -19,7 +37,7 @@ export type AppEnv = { Bindings: HttpBindings };
  */
 export function clientIp(c: Context<AppEnv>): string | undefined {
     return resolveIp(
-        c.env.incoming.socket.remoteAddress,
+        socketPeer(c.env.incoming.socket),
         c.req.header("x-forwarded-for"),
     );
 }
@@ -27,7 +45,7 @@ export function clientIp(c: Context<AppEnv>): string | undefined {
 /** `clientIp` for a request Hono never routes: a WebSocket upgrade. */
 export function requestIp(req: IncomingMessage): string | undefined {
     return resolveIp(
-        req.socket.remoteAddress,
+        socketPeer(req.socket),
         req.headers["x-forwarded-for"]?.toString(),
     );
 }

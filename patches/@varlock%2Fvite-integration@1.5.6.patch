@@ -1,0 +1,45 @@
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 02537452466cb4f642332393549bf727ead149f0..62866be37e8a752634e77a4ef6936f09661a7352 100644
+--- a/dist/index.mjs	
++++ b/dist/index.mjs	
+@@ -1601,7 +1601,12 @@ function adoptAutoLoadedEnv() {
+ 	applyLoadedEnv(void 0, 0);
+ 	return true;
+ }
+-if (!adoptAutoLoadedEnv()) reloadConfig();
++// Civil patch: no load from process.cwd() at import. A plugin given rootDir
++// reloads from there anyway, and this cwd load printed "config is invalid"
++// whenever that directory's schema lacked values (Civil's server secrets in
++// the Docker build stage). The first caller that names a directory, or the
++// config hook, loads instead.
++adoptAutoLoadedEnv();
+ let devMintedKey;
+ /** options for {@link buildVarlockSsrInitCode} */
+ /**
+@@ -1612,7 +1617,7 @@ let devMintedKey;
+ * used.
+ */
+ function getVarlockLoadedEnv(rootDir) {
+-	if (rootDir && path.resolve(rootDir) !== loadedConfigDir) reloadConfig(rootDir);
++	if (!loadedConfigDir || rootDir && path.resolve(rootDir) !== loadedConfigDir) reloadConfig(rootDir);
+ 	return varlockLoadedEnv;
+ }
+ /**
+@@ -1687,7 +1692,7 @@ function getVarlockEnvSourcePaths(rootDir) {
+ * server bundle, which rollup builds separately from vite's SSR output.
+ */
+ function buildVarlockSsrInitCode(opts = {}) {
+-	if (opts.rootDir && path.resolve(opts.rootDir) !== loadedConfigDir) reloadConfig(opts.rootDir);
++	if (!loadedConfigDir || opts.rootDir && path.resolve(opts.rootDir) !== loadedConfigDir) reloadConfig(opts.rootDir);
+ 	let ssrInjectMode = opts.ssrInjectMode ?? "init-only";
+ 	const isCloudflareTarget = opts.isCloudflareTarget ?? false;
+ 	const isDev = opts.isDev ?? isDevCommand;
+@@ -1824,7 +1829,7 @@ See https://varlock.dev/guides/encrypted-deployments/[0m`);
+ 			else delete process.env.__VARLOCK_EXECUTION_PHASE;
+ 			const rootDirSource = vitePluginOptions?.rootDir ?? config.root;
+ 			const projectRoot = rootDirSource ? path.resolve(rootDirSource) : void 0;
+-			if (!!(projectRoot && projectRoot !== loadedConfigDir)) reloadConfig(projectRoot);
++			if (!loadedConfigDir || projectRoot && projectRoot !== loadedConfigDir) reloadConfig(projectRoot);
+ 			else if (isDevCommand) ensureVarlockEnvFresh(loadedConfigDir);
+ 			const hasCfPlugin = config.plugins?.flat().some((p) => p?.name?.includes("cloudflare"));
+ 			if (!configIsValid) {

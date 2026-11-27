@@ -1,138 +1,96 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { execFile } from "node:child_process";
+import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { promisify } from "node:util";
 
-import { optionalEnv, requireEnv, validateEnv } from "../misc/env";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
- * validateEnv() is the first statement in run.ts, so it is the difference
- * between "the server tells you which variable is missing" and "the server dies
- * somewhere inside a database driver". Worth pinning, because it's the kind of
- * code nobody exercises deliberately until a deploy goes wrong.
+ * run.ts loads .env.schema before anything else (varlock/auto-load), so the
+ * schema is the difference between "the server tells you which variable is
+ * missing" and "the server dies somewhere inside a database driver". Worth
+ * pinning, because nobody exercises it deliberately until a deploy goes wrong.
  */
 
-const MANAGED = [
-    "DATABASE_URL",
-    "REDIS_URL",
-    "BETTER_AUTH_SECRET",
-    "PATREON_CLIENT_ID",
-    "PATREON_CLIENT_SECRET",
-    "IBOSS_SECURITY_KEY",
-] as const;
+const ROOT = resolve(import.meta.dirname, "..");
+const CLI = join(ROOT, "node_modules/varlock/bin/cli.js");
+const SCHEMA = ".env.schema";
 
-let saved: Record<string, string | undefined> = {};
+const VALID = {
+    DATABASE_URL: "postgresql://u:p@localhost:5432/db",
+    REDIS_URL: "redis://localhost:6379",
+    BETTER_AUTH_SECRET: "x".repeat(32),
+    PATREON_CLIENT_ID: "id",
+    PATREON_CLIENT_SECRET: "secret",
+    IBOSS_SECURITY_KEY: "key",
+};
 
-beforeEach(() => {
-    saved = {};
-    for (const key of MANAGED) saved[key] = process.env[key];
+// A copy of the schema alone, so a developer's own .env and .env.local stay
+// out of it.
+let dir: string;
+beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "civil-env-"));
+    copyFileSync(join(ROOT, SCHEMA), join(dir, SCHEMA));
 });
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-afterEach(() => {
-    for (const key of MANAGED) {
-        if (saved[key] === undefined) delete process.env[key];
-        else process.env[key] = saved[key];
+/** Varlock's verdict on `env`, and what it printed. */
+async function load(
+    env: Record<string, string>,
+): Promise<{ ok: boolean; output: string }> {
+    try {
+        await promisify(execFile)(
+            process.execPath,
+            [CLI, "load", "--path", dir],
+            {
+                // Not process.env: Varlock already injected this run's values.
+                // Windows needs SystemRoot to start a process at all.
+                env: {
+                    PATH: process.env.PATH ?? "",
+                    SystemRoot: process.env.SystemRoot ?? "",
+                    ...env,
+                },
+                encoding: "utf8",
+            },
+        );
+        return { ok: true, output: "" };
+    } catch (error) {
+        const { stdout, stderr } = error as { stdout: string; stderr: string };
+        return { ok: false, output: `${stdout}${stderr}` };
     }
-});
-
-/** tests/setup.ts already provides valid values for every managed var. */
-function withAllSet() {
-    process.env.DATABASE_URL = "postgresql://u:p@localhost:5432/db";
-    process.env.REDIS_URL = "redis://localhost:6379";
-    process.env.BETTER_AUTH_SECRET = "x".repeat(32);
-    process.env.PATREON_CLIENT_ID = "id";
-    process.env.PATREON_CLIENT_SECRET = "secret";
-    process.env.IBOSS_SECURITY_KEY = "key";
 }
 
-describe("requireEnv", () => {
-    it("returns the value when set", () => {
-        process.env.DATABASE_URL = "postgresql://example";
-        expect(requireEnv("DATABASE_URL")).toBe("postgresql://example");
+// Each case starts the Varlock CLI, which takes seconds while the rest of the
+// suite loads the machine.
+describe.concurrent(".env.schema", { timeout: 30_000 }, () => {
+    it("accepts a complete development environment", async () => {
+        expect((await load(VALID)).ok).toBe(true);
     });
 
-    it("throws naming the variable when unset", () => {
-        delete process.env.DATABASE_URL;
-        expect(() => requireEnv("DATABASE_URL")).toThrow(
-            "Missing required env var: DATABASE_URL",
-        );
+    it("names every missing required variable at once", async () => {
+        const { DATABASE_URL: _db, REDIS_URL: _redis, ...rest } = VALID;
+        const result = await load(rest);
+        expect(result.ok).toBe(false);
+        expect(result.output).toContain("DATABASE_URL");
+        expect(result.output).toContain("REDIS_URL");
     });
 
-    it("treats an empty string as missing", () => {
-        // A blank line in .env is a configuration mistake, not a valid value.
-        process.env.DATABASE_URL = "";
-        expect(() => requireEnv("DATABASE_URL")).toThrow(
-            "Missing required env var: DATABASE_URL",
-        );
-    });
-});
-
-describe("optionalEnv", () => {
-    it("returns the value when set", () => {
-        process.env.BETTER_AUTH_SECRET = "real";
-        expect(optionalEnv("BETTER_AUTH_SECRET", "fallback")).toBe("real");
+    it("rejects an auth secret shorter than 32 characters", async () => {
+        const result = await load({ ...VALID, BETTER_AUTH_SECRET: "tooshort" });
+        expect(result.ok).toBe(false);
+        expect(result.output).toContain("BETTER_AUTH_SECRET");
     });
 
-    it("falls back when unset or empty", () => {
-        delete process.env.BETTER_AUTH_SECRET;
-        expect(optionalEnv("BETTER_AUTH_SECRET", "fallback")).toBe("fallback");
-        process.env.BETTER_AUTH_SECRET = "";
-        expect(optionalEnv("BETTER_AUTH_SECRET", "fallback")).toBe("fallback");
-    });
-});
-
-describe("validateEnv", () => {
-    it("passes when everything is set", () => {
-        withAllSet();
-        expect(() => validateEnv()).not.toThrow();
-    });
-
-    it.each(MANAGED)("fails when %s is missing", key => {
-        withAllSet();
-        delete process.env[key];
-        expect(() => validateEnv()).toThrow(key);
-    });
-
-    it("reports every missing variable at once, not just the first", () => {
-        withAllSet();
-        delete process.env.REDIS_URL;
-        delete process.env.IBOSS_SECURITY_KEY;
-
-        let message = "";
-        try {
-            validateEnv();
-        } catch (e) {
-            message = (e as Error).message;
-        }
-
-        expect(message).toContain("Missing 2 required env var(s)");
-        expect(message).toContain("REDIS_URL");
-        expect(message).toContain("IBOSS_SECURITY_KEY");
-        expect(message).toContain(".env.example");
-    });
-
-    it("rejects a BETTER_AUTH_SECRET shorter than 32 characters", () => {
-        // Short secrets weaken session-token signing, so this is a real check
-        // rather than a style preference.
-        withAllSet();
-        process.env.BETTER_AUTH_SECRET = "tooshort";
-        expect(() => validateEnv()).toThrow(/at least 32 characters/);
-    });
-
-    it("accepts a BETTER_AUTH_SECRET of exactly 32 characters", () => {
-        withAllSet();
-        process.env.BETTER_AUTH_SECRET = "y".repeat(32);
-        expect(() => validateEnv()).not.toThrow();
-    });
-
-    it("reports missing variables before complaining about the secret length", () => {
-        // Otherwise a deploy with several problems only ever surfaces one.
-        withAllSet();
-        process.env.BETTER_AUTH_SECRET = "short";
-        delete process.env.REDIS_URL;
-        expect(() => validateEnv()).toThrow(/Missing 1 required env var/);
-    });
-
-    it("does not require BETTER_AUTH_URL, which has a default", () => {
-        withAllSet();
-        delete process.env.BETTER_AUTH_URL;
-        expect(() => validateEnv()).not.toThrow();
+    it("requires a PostHog token, and only in production", async () => {
+        const production = { ...VALID, APP_ENV: "production" };
+        const [missing, token, wrong] = await Promise.all([
+            load(production),
+            load({ ...production, PUBLIC_POSTHOG_KEY: "phc_x" }),
+            load({ ...production, PUBLIC_POSTHOG_KEY: "not-a-token" }),
+        ]);
+        expect(missing.output).toContain("PUBLIC_POSTHOG_KEY");
+        expect(token.ok).toBe(true);
+        expect(wrong.ok).toBe(false);
     });
 });

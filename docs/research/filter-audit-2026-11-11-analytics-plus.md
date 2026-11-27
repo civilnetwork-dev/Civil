@@ -27,7 +27,7 @@ without source changes. Each loaded file is hash-checked. The signed popup,
 options and content scripts run in separate fixture contexts. Browser APIs,
 DOM elements, time, responses and credentials are synthetic. The collector
 fixtures return locally and never contact a remote service.
-`replay.json` records 19 assertion-backed groups and the executed source hashes.
+`replay.json` records 23 assertion-backed groups and the executed source hashes.
 
 ## Observed contracts
 
@@ -43,6 +43,31 @@ fixtures return locally and never contact a remote service.
 | Persistence | An exactly 12-hour snapshot restores. An older snapshot, an observed browser startup during hydration, and a storage read rejection leave empty state. With session storage absent, local storage restores the snapshot. Repeated saves share the one-second debounce. |
 | Eligibility and UI | The default incognito setting suppresses the fixture tab's reporting. The excluded IP takes precedence over the allowed range. The popup shows the worker's live tracker status and invokes the options action. The options script reflects regular and beta-incognito login status plus a configuration storage change. The input activity script registers six passive capture listeners and reports at most once per 30 seconds in the tested interval. |
 
+### Launch replies and login state, 20 November 2026
+
+The three launch methods each passed 12 synthetic response cases. Only HTTP
+200 invokes the success callback. A 200 text or empty body reaches it as a
+string. HTTP 201, 204, 302, 401 and 429 invoke the error callback with the
+HTTP status and the parsed JSON or original text. Transport and body-read
+failures map to status 0 and null data.
+
+The replay also delivered a simulated final 200 response marked as
+redirected, which reached the success callback. The worker supplied no
+redirect override or abort signal. A deferred fixture reply added no
+deadline timer and left both callbacks pending until it resolved.
+Actual redirect behavior and transport deadlines remain unverified.
+
+A generic 401 preserved the fixture login. A structured invalid-token reply
+cleared the matching production login. When that reply arrived after the
+token was replaced, the newer login survived. The separate beta incognito
+login stayed active in all three cases.
+
+The inventory reauthenticated all 28 files. REA parsed the two selected
+sources, `cl-analytics-api.js` and `time-record.js`, with no parse failure.
+Its relationship graph remains partial. The parent evidence ID, archive
+receipts and tool parameters are in `launch-reply-evidence-2026-11-20.json`.
+The responses came from the existing offline worker fixture.
+
 ## Archives and remaining evidence
 
 The Wayback MCP returned no captures for all 18 credential-free collector
@@ -52,6 +77,13 @@ captures. `archive-collector.json` retains all 19 responses with exact-match
 and digest-collapse options. The earlier `archive-lookups.json` includes
 the bare compatibility feed, both local configuration URLs and additional
 variants. No captured endpoint body was available for these requests.
+
+Four exact root searches on 20 November returned no captures for either
+collector. The archived beta LaunchPad root rendered a login page and the
+beta MyApps root rendered its application entry page. Both are separate
+from the observed collector service.
+[Beta LaunchPad capture](https://web.archive.org/web/20141016172209id_/https://betalaunchpad.classlink.com/)
+· [Beta MyApps capture](https://web.archive.org/web/20180312153514id_/https://betamyapps.classlink.com/)
 
 Reproduce from the Civil root:
 

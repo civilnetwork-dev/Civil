@@ -1,30 +1,26 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { BareMuxConnection } = vi.hoisted(() => ({
-    BareMuxConnection: vi.fn(),
-}));
-vi.mock("@mercuryworkshop/bare-mux", () => ({ BareMuxConnection }));
 vi.mock("$config/service/filterDetect", () => ({ getFilters: vi.fn() }));
 
-import { hasServiceWorker, setupBareMux } from "../src/lib/swUtils";
+import { hasServiceWorker, registerSw } from "../src/lib/swUtils";
 
 afterEach(() => {
     vi.unstubAllGlobals();
-    BareMuxConnection.mockClear();
+    vi.restoreAllMocks();
 });
 
 /**
- * bare-mux adds listeners to navigator.serviceWorker. On a browser with no
- * service worker (seen on iOS Safari) that threw an unhandled TypeError on
- * the new tab page.
+ * A browser can have no service worker (seen on iOS Safari). Setup reports
+ * that and goes on: a throw here once left an unhandled TypeError on the new
+ * tab page.
  */
-describe("setupBareMux without a service worker", () => {
-    it("skips bare-mux even when SharedWorker exists", async () => {
+describe("registerSw without a service worker", () => {
+    it("reports it and resolves", async () => {
         vi.stubGlobal("navigator", {});
-        vi.stubGlobal("SharedWorker", class {});
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
         expect(hasServiceWorker()).toBe(false);
-        await expect(setupBareMux()).resolves.toBeUndefined();
-        expect(BareMuxConnection).not.toHaveBeenCalled();
+        await expect(registerSw()).resolves.toBeUndefined();
+        expect(error).toHaveBeenCalledOnce();
     });
 });

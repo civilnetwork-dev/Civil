@@ -1,6 +1,6 @@
 ---
 name: civil-deps-upgrade
-description: Upgrade Civil's npm (Bun), Cargo and Zig dependencies to their latest versions and port the code to them. Use when asked to update, bump or upgrade dependencies, packages, crates or Zig packages. Holds the pins that must not be bumped blindly (TanStack router-core, seroval, epoxy, yuku, the Solid and Drizzle release candidates) and the patch-porting steps.
+description: Upgrade Civil's npm (Bun), Cargo and Zig dependencies to their latest versions and port the code to them. Use when asked to update, bump or upgrade dependencies, packages, crates or Zig packages. Holds the pins that must not be bumped blindly (TanStack router-core, seroval, epoxy, yuku, the exact Solid and Drizzle pins) and the patch-porting steps.
 ---
 # Civil dependency sweep
 
@@ -15,7 +15,8 @@ Four sweeps (Sep to Oct 2026) hit same traps. Work in this order.
 ## 2. npm packages (Bun)
 
 - `bun outdated` lists candidates. Ignore its "Slow filesystem" lines.
-- Pinned exact on release candidates: `solid-js`, `@solidjs/web`, `@solidjs/meta`, `@solidjs/vite-plugin`, `drizzle-orm`, `drizzle-kit`. Bump with `bun add --exact <pkg>@<ver>` (`bun add -d --exact` for dev dependencies). Move every Solid package to same RC together. Read release notes: RCs break APIs.
+- Pinned exact: `solid-js`, `@solidjs/web`, `@solidjs/meta`, `@solidjs/vite-plugin` (stable since 2.0.3 / 3.0.1, 2026-11-20), `drizzle-orm`, `drizzle-kit` (RCs). Bump with `bun add --exact <pkg>@<ver>` (`bun add -d --exact` for dev dependencies). Move every Solid package together. Read release notes: RCs break APIs.
+- vite-plugin 3.0.1 folds module string consts into templates unquoted (`<a href=/>`). happy-dom misread that as self-closing, so `patches/happy-dom@*.patch` fixes it; `tests/happyDomParser.test.ts` guards it. Port that patch on every happy-dom bump.
 - `@solidjs/compiler` (native compiler, `@solidjs/vite-plugin` dependency) not in `package.json`: plugin bump keeps its locked RC. Run `bun update @solidjs/compiler` so it matches `solid-js` (2026-11-11: stayed rc.19 under rc.21).
 - Before bumping coupled set, read its pins: `npm view <pkg>@<ver> dependencies peerDependencies --json`.
 - `overrides` in `package.json`:
@@ -37,11 +38,12 @@ Four sweeps (Sep to Oct 2026) hit same traps. Work in this order.
 - `cargo update --manifest-path misc/wisp/native/Cargo.toml`. For major bump, edit `Cargo.toml` first, then update.
 - Rebuild addon with `bun run build:wisp-native`. `.node` file gitignored.
 
-## 4. Zig (`misc/obfuscatti`, `misc/deobfuscator`)
+## 4. Zig (`misc/obfuscatti`)
 
+- `zig-pkg/` is a cache Zig never re-verifies. A hand-edited copy there survives refetches and breaks builds (2026-11-20: napi-zig copy patched for an old Zig failed on 0.17.0). Build error inside `zig-pkg/`: move that folder away, let `zig build` fetch it again.
 - Dependencies live in each `build.zig.zon`. Find newest tag with `git ls-remote --tags <repo>`, then `zig fetch --save <url>`.
-- yuku is 0.24.1 since commit 82e07c5 (2026-10-28). Any further bump needs Zig API port (0.20 to 0.22 renamed traverser, semantic, comments and codegen APIs). Obfuscatti must keep byte-for-byte JSDefender 2.12.0 parity afterwards: `caveman-blocks run zig-test --step test-jsdefender`.
-- Toolchain pinned to stable Zig 0.17.0 (see civil-obfuscatti skill). 0.17.0-dev build fails to compile yuku 0.24.1.
+- yuku is 0.28.1 since 2026-11-20 (0.24.1 to 0.28.1 needed no code change; 0.20 to 0.22 had renamed traverser, semantic, comments and codegen APIs, so read Zig notes in release notes before each bump). Obfuscatti must keep byte-for-byte JSDefender 2.12.0 parity afterwards: `caveman-blocks run zig-test --step test-jsdefender`.
+- Toolchain pinned to stable Zig 0.17.0 (see civil-obfuscatti skill). 0.17.0-dev build fails to compile yuku. Zig 0.17.1 stable exists (2026-11); not adopted yet.
 
 ## 5. Verify
 

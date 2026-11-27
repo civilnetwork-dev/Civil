@@ -17,6 +17,9 @@ All 55 extracted files match the signed ZIP bytes. `identity.json` records
 their digests. This is the retained Premium package, separate from the legacy
 Gopher ID and its unavailable exact-ID channel.
 
+The [14 November recheck](filter-audit-2026-11-14-current-packages.md) fetched
+the identical signed Premium package through Google's exact-ID update feed.
+
 The manifest selects module worker `extension-ServiceWorker.js` and action
 popup `index.html`. It declares neither content scripts nor web-accessible
 resources. The popup loads `polyfills.4cd6ba70674919c9.js`,

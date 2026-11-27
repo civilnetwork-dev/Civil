@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 import { serveStatic } from "@hono/node-server/serve-static";
-import { baremuxPath } from "@mercuryworkshop/bare-mux/node";
 import { scramjetPath } from "@mercuryworkshop/scramjet/path";
 import { Hono } from "hono";
 import { etag } from "hono/etag";
@@ -34,6 +33,12 @@ const renames: [pattern: RegExp, name: string][] = [
     [/__scramjet_controller/g, engineNames.database],
     [/scramjet-injected/g, engineNames.injected],
     [/scramjet-attr/g, engineNames.attribute],
+    // Scramjet 3 names every proxied frame `scramjet-frame-<16 chars>` (an
+    // extension sees `iframe.name` in the real DOM) and prefixes the headers
+    // it carries between the page and the fetch handler with `x-scramjet-`.
+    // Each is written and read inside the engine bundle only.
+    [/scramjet-frame-/g, engineNames.frameName],
+    [/x-scramjet-/g, engineNames.header],
     // Debug and error hooks the engine leaves on every proxied window.
     [/\$scramerr/g, "$rtErr"],
     [/\$scramdbg/g, "$rtDbg"],
@@ -46,6 +51,19 @@ const renames: [pattern: RegExp, name: string][] = [
 // site. Character classes match the same text and add no capture group.
 const syntaxRewrites: [pattern: RegExp, replacement: string][] = [
     [/\(\?i:url\)/g, "[uU][rR][lL]"],
+    // unrewriteUrl takes back only http(s) proxy URLs. Civil as an Isolated
+    // Web App (`bun run build:iwa`) lives at isolated-app://, so the engine
+    // handed its own proxied URLs back undecoded, and the fetch handler
+    // refused every request as same-origin. The prefix's scheme counts too;
+    // on http(s) nothing changes. runtimeScripts.test.ts checks both still match.
+    [
+        /(\(0,(\w+)\.(\w+)\)\(e,"http:"\)\|\|\(0,\2\.\3\)\(e,"https:"\))(\)\)return""==e\|\|\w+\.error\("unrewriteurl: unexpected url")/g,
+        "$1||(0,$2.$3)(e,t.prefix.href)$4",
+    ],
+    [
+        /(let (\w+)=\w+\(e\);if\(!\2\|\|"http:"!=\2\.protocol&&"https:"!=\2\.protocol)(\)return e;if\(!\(0,\w+\.\w+\)\(\2\.href,t\.prefix\.href\)\))/g,
+        "$1&&$2.protocol!=t.prefix.protocol$3",
+    ],
 ];
 
 export function neutralizeEngineNames(source: string): string {
@@ -93,11 +111,6 @@ const assetDirectories = {
     [runtimeAssets.epoxy]: resolve(
         root,
         "node_modules/@mercuryworkshop/epoxy-transport/dist",
-    ),
-    [runtimeAssets.mux]: baremuxPath,
-    [runtimeAssets.muxTransport]: resolve(
-        root,
-        "dist-config/baremux-transport",
     ),
 };
 // Lightspeed's helper reads script sources and resource timing entries. Serve

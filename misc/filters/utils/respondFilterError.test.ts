@@ -6,7 +6,7 @@ import { respondFilterError } from "./respondFilterError";
 
 const capture = vi.fn();
 vi.mock("../posthog", () => ({
-    posthog: { capture: (e: unknown) => capture(e) },
+    captureEvent: (_c: unknown, e: unknown) => capture(e),
 }));
 
 async function fail(type: string, extra?: Record<string, unknown>) {

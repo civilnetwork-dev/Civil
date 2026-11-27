@@ -9,6 +9,7 @@ import {
     ROW_LIFT,
     SHADE,
     WELL,
+    UNSPOOL,
 } from "./material.css";
 import { ANNO, FONT_MONO, FONT_SANS } from "./schematic.css";
 import { vars } from "./theme.css";
@@ -20,7 +21,6 @@ import { vars } from "./theme.css";
  * Addresses stay in the annotation tier.
  */
 
-const T_SPRING = "0.2s cubic-bezier(0.22, 1, 0.36, 1)";
 const T_POOF = "0.22s cubic-bezier(0.55, 0, 1, 0.45)";
 
 const backdropIn = keyframes({
@@ -34,10 +34,6 @@ const backdropOut = keyframes({
 });
 
 // The slab rises into place from just below where it settles.
-const panelIn = keyframes({
-    from: { opacity: 0, transform: "translateY(10px)" },
-    to: { opacity: 1, transform: "translateY(0)" },
-});
 
 const panelOut = keyframes({
     from: { opacity: 1, transform: "translateY(0)" },
@@ -74,8 +70,8 @@ export const panel = style(
         overflow: "hidden",
         display: "flex",
         flexDirection: "column",
-        animation: `${panelIn} ${T_SPRING} both`,
-        animationDuration: "0.2s",
+        // The switcher sits mid-screen, so it unspools from its top centre.
+        animation: UNSPOOL.center,
     }),
 );
 

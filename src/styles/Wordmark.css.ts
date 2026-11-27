@@ -9,26 +9,21 @@ import { type Morph, smil } from "./morph";
 
 /**
  * The lockup's act, played once when it or the link holding it is hovered or
- * keyboard-focused: the Doorway's two slabs slam together, and the jolt runs
- * down the name.
+ * keyboard-focused: the filter's block is shoved off the route, and the
+ * jolt runs down the name.
  *
- * 1. The tall slab (the top course and the courses left of the door) strains
- *    back, opening cracks round the door, sticks, then slips 32 units into
- *    the short slab, which never moves, and ratchets home in two clicks. The
- *    door is their overlap, so it widens as they overlap more: only its right
- *    jamb moves, and painted over the stone that slid beneath it, every held
- *    pose is the exact XOR of the two slabs. The kiss at the door's top-right
- *    corner unfolds into a flat edge and folds back to a point.
- * 2. When the bottom course hits its dead stop, the jolt crosses into CIVIL
- *    PROXY at the speed of sound in stone, reaching each cap by its distance
- *    from the C: its foot kicks forward while its top lags, leaning back
- *    toward the door, then recovers with a flex. Leaning back keeps the caps
- *    apart; their tops sit only 13 units apart at I|V and V|I, and a forward
- *    lean fuses them. Y, the free end, whips past upright.
+ * 1. The block strains back toward the bend, sticks, then is shoved 37 units
+ *    along the route's run, and ratchets home in two clicks, stone on stone.
+ *    The route never moves: traffic keeps its way while the block gives.
+ * 2. When the block is shoved, the jolt crosses into CIVIL PROXY at the speed
+ *    of sound in stone, reaching each cap by its distance from the C: its
+ *    foot kicks forward while its top lags, leaning back toward the mark,
+ *    then recovers with a flex. Leaning back keeps the caps apart; their
+ *    tops sit only 13 units apart at I|V and V|I, and a forward lean fuses
+ *    them. Y, the free end, whips past upright.
  * 3. PROXY's X is its two bars drawn even-odd. When the jolt reaches it, the
  *    bars swing upright onto one another and, A xor A being nothing, the X
- *    vanishes for an instant before springing back: the rule the door and
- *    the URL codec share, run on screen.
+ *    vanishes for an instant before springing back.
  *
  * Every part starts and ends at rest, for the same reasons as the icons'
  * gestures (icons.css.ts). Offsets are in the lockup's units, about 10.5 to a
@@ -57,57 +52,38 @@ function act(part: string, rule: CSSProperties) {
     );
 }
 
-// Strain, stick, slip, hold, click, stick, click: the slip and both clicks
+// Strain, stick, shove, hold, click, stick, click: the shove and both clicks
 // accelerate into a dead stop, stone on stone, with no bounce.
-const SLAM_MS = 800;
+const SHOVE_MS = 800;
 const SLIP = "cubic-bezier(0.55, 0, 1, 0.45)";
-const SLAM: [string, number, number][] = [
-    ["0%", 0, 0],
-    ["10%", -16, 0],
-    ["25%", -16, 0],
-    ["30%", 32, 32],
-    ["60%", 32, 32],
-    ["67.5%", 16, 16],
-    ["77.5%", 16, 16],
-    ["85%", 0, 0],
-    ["100%", 0, 0],
+const SHOVE: [string, number][] = [
+    ["0%", 0],
+    ["10%", -10],
+    ["25%", -10],
+    ["30%", 37],
+    ["60%", 37],
+    ["67.5%", 18],
+    ["77.5%", 18],
+    ["85%", 0],
+    ["100%", 0],
 ];
-const slam = (prop: (shift: number, jamb: number) => CSSProperties) =>
+const shove = keyframes(
     Object.fromEntries(
-        SLAM.map(([at, shift, jamb]) => [
+        SHOVE.map(([at, x]) => [
             at,
             {
-                ...prop(shift, jamb),
+                transform: `translateX(${x}px)`,
                 ...(["25%", "60%", "77.5%"].includes(at) && {
                     animationTimingFunction: SLIP,
                 }),
             },
         ]),
-    );
-const slide = keyframes(
-    slam(shift => ({ transform: `translateX(${shift}px)` })),
+    ),
 );
-const doorFrames = slam((_, jamb) => ({
-    d: `path("M64 224V128A64 64 0 0 1 128 64H${128 + jamb}V224Z")`,
-}));
-const door = keyframes(doorFrames);
 
-// The tall slab's courses, bottom first, a frame apart, so the cracks zip
-// shut up the wall and the lintel lands last. The door moves with the bottom.
-(
-    [
-        [6, 0],
-        [4, 16],
-        [2, 32],
-        [1, 48],
-    ] as const
-).forEach(([course, lag]) =>
-    act(`> g:first-child > path:nth-child(${course})`, {
-        animation: `${slide} ${SLAM_MS}ms ${CURVE} ${INTENT_MS + lag}ms`,
-    }),
-);
-act("> path", {
-    animation: `${door} ${SLAM_MS}ms ${CURVE} ${INTENT_MS}ms`,
+// The block is the lockup's second child, after the route.
+act("> path:nth-child(2)", {
+    animation: `${shove} ${SHOVE_MS}ms ${CURVE} ${INTENT_MS}ms`,
 });
 
 // PROXY's X as two bars, each tweening toward the one upright bar they share.
@@ -142,15 +118,15 @@ const whip = keyframes({
     "75%": { transform: "translateX(0px) rotate(-2deg) skewX(0deg)" },
 });
 
-// Each cap's left edge: C I V I L P R O X Y. The jolt leaves the door as the
-// slip stops and travels five units a millisecond.
+// Each cap's left edge: C I V I L P R O X Y. The jolt leaves the mark as the
+// shove lands and travels five units a millisecond.
 const LEFT = [
     266.84, 417.52, 511.29, 671.18, 780.23, 968.41, 1120.17, 1269.98, 1423.18,
     1577.8,
 ];
-const SLIPPED_MS = SLAM_MS * 0.3;
+const SHOVED_MS = SHOVE_MS * 0.3;
 LEFT.forEach((x, i) => {
-    const delay = Math.round(INTENT_MS + SLIPPED_MS + (x - LEFT[0]) / 5);
+    const delay = Math.round(INTENT_MS + SHOVED_MS + (x - LEFT[0]) / 5);
     act(
         `> g:last-child > path:nth-child(${i + 1})`,
         i === 8
@@ -163,8 +139,7 @@ LEFT.forEach((x, i) => {
     );
 });
 
-/** The door's and the X's timelines, for Safari (see morph.ts). */
+/** The X's timeline, for Safari (see morph.ts). */
 export const lockupMorphs: Record<string, Morph> = {
-    [door]: smil(doorFrames, SLAM_MS, CURVE),
     [cancel]: smil(cancelFrames, CANCEL_MS, CURVE),
 };

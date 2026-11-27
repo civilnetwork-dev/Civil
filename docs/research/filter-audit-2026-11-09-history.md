@@ -37,6 +37,10 @@ captures in its bounded Wayback MCP search.
 
 ## Five exact-ID channel gaps
 
+The [14 November recheck](filter-audit-2026-11-14-legacy-channels.md) adds a
+current Linux request for all five IDs and shows Cisco Security's separate
+ChromeOS 122 eligibility boundary.
+
 `channel-replies.json` retains fifteen Google update responses: each ID was
 requested with ChromeOS 109.0.5414.125, ChromeOS 156.0.8078.74 and Windows
 156.0.8078.74. Every response was HTTP 200 with `updatecheck status="noupdate"`.

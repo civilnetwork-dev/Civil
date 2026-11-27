@@ -42,9 +42,10 @@ describe("hover acts", () => {
                     ),
             );
 
-        // Close's two blades, the tick, the socket, three bookmarks, and the
-        // lockup's door and X.
-        expect(Object.keys(MORPHS)).toHaveLength(9);
+        // Only the lockup's X morphs its drawing. The glyphs and the Bypass
+        // mark act by transform and stroke-dash alone.
+        expect(Object.keys(glyphMorphs)).toHaveLength(0);
+        expect(Object.keys(MORPHS)).toHaveLength(1);
         for (const morph of Object.values(MORPHS)) {
             const values = morph.values.split(";");
             const keyTimes = morph.keyTimes.split(";").map(Number);
@@ -95,9 +96,7 @@ describe("hover acts latching", () => {
 
 describe("hover acts SMIL fallback", () => {
     it("replays a morph as SMIL where CSS has no `d`", () => {
-        const { container, unmount } = renderSolid(() => (
-            <icons.IconBookmark />
-        ));
+        const { container, unmount } = renderSolid(() => <Wordmark />);
         const part = container.querySelector("path")!;
         vi.stubGlobal("CSS", { supports: () => false });
         const begin = vi.fn();
@@ -106,7 +105,7 @@ describe("hover acts SMIL fallback", () => {
             (ns: string | null, tag: string) =>
                 Object.assign(create(ns, tag), { beginElement: begin }),
         );
-        const [name, morph] = Object.entries(glyphMorphs)[0];
+        const [name, morph] = Object.entries(MORPHS)[0];
         part.dispatchEvent(
             new AnimationEvent("animationstart", {
                 animationName: name,

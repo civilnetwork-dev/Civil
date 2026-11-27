@@ -14,7 +14,7 @@ import {
 } from "./filterBlockerMiddleware";
 
 vi.mock("./posthog", () => ({
-    posthog: { capture: () => {} },
+    captureEvent: () => {},
 }));
 
 /** Drives the middleware with a host and returns whether it blocked (403) or

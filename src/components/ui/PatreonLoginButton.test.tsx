@@ -30,10 +30,11 @@ beforeEach(() => {
 
 it("keeps guest Patreon login working", async () => {
     const { container, unmount } = renderSolid(() => <PatreonLoginButton />);
+    // The key wears the same label, disabled, while the session loads.
     await vi.waitFor(() =>
-        expect(button(container, "Log in with Patreon")).toBeDefined(),
+        expect(button(container, "Sign in with Patreon").disabled).toBe(false),
     );
-    button(container, "Log in with Patreon").click();
+    button(container, "Sign in with Patreon").click();
     expect(auth.signIn.social).toHaveBeenCalledWith(
         expect.objectContaining({ provider: "patreon" }),
     );
@@ -67,7 +68,7 @@ it("keeps linked Patreon user and local signout", async () => {
     );
     button(container, "Sign out").click();
     await vi.waitFor(() =>
-        expect(button(container, "Log in with Patreon")).toBeDefined(),
+        expect(button(container, "Sign in with Patreon")).toBeDefined(),
     );
     expect(auth.signOut).toHaveBeenCalledWith();
     unmount();

@@ -1,0 +1,68 @@
+diff --git a/dist/index.js b/dist/index.js
+index 7c621fbee77fb6ab6f5b9b9199cb3d38517fde21..cbe68f3b921215619066b8917dad11862aaeafd3 100644
+--- a/dist/index.js	
++++ b/dist/index.js	
+@@ -490,7 +490,28 @@
+ 	    }
+ 	    async readBareResponse(response) {
+ 	        if (!response.ok) {
+-	            throw new BareError(response.status, await response.json());
++	            // bare-server-node passes a remote 304 through as-is on ?cache=
++	            // requests, with no x-bare-* headers: the remote's answer to a
++	            // conditional request the page made itself.
++	            if (response.status === 304) {
++	                return { status: 304, statusText: "Not Modified", headers: [] };
++	            }
++	            // A reverse proxy's 502 page is HTML or empty, not the Bare
++	            // server's JSON error, and json() threw a bare SyntaxError that
++	            // hid the status from the page (PostHog replays, Nov 2026).
++	            const text = await response.text();
++	            let body;
++	            try {
++	                body = JSON.parse(text);
++	            } catch {}
++	            if (!body || typeof body !== "object") {
++	                body = {
++	                    code: "UNKNOWN",
++	                    id: "response",
++	                    message: `Bare server answered HTTP ${response.status}`,
++	                };
++	            }
++	            throw new BareError(response.status, body);
+ 	        }
+ 	        const responseHeaders = joinHeaders(response.headers);
+ 	        const result = {};
+diff --git a/dist/index.mjs b/dist/index.mjs
+index c38a2cd077ff60a5dbce7c6a789a73b3555a8cfe..2dc3d79ea1e17c92fe49ea60c49e927939db3011 100644
+--- a/dist/index.mjs	
++++ b/dist/index.mjs	
+@@ -484,7 +484,28 @@ class ClientV3 extends Client {
+     }
+     async readBareResponse(response) {
+         if (!response.ok) {
+-            throw new BareError(response.status, await response.json());
++            // bare-server-node passes a remote 304 through as-is on ?cache=
++            // requests, with no x-bare-* headers: the remote's answer to a
++            // conditional request the page made itself.
++            if (response.status === 304) {
++                return { status: 304, statusText: "Not Modified", headers: [] };
++            }
++            // A reverse proxy's 502 page is HTML or empty, not the Bare
++            // server's JSON error, and json() threw a bare SyntaxError that
++            // hid the status from the page (PostHog replays, Nov 2026).
++            const text = await response.text();
++            let body;
++            try {
++                body = JSON.parse(text);
++            } catch {}
++            if (!body || typeof body !== "object") {
++                body = {
++                    code: "UNKNOWN",
++                    id: "response",
++                    message: `Bare server answered HTTP ${response.status}`,
++                };
++            }
++            throw new BareError(response.status, body);
+         }
+         const responseHeaders = joinHeaders(response.headers);
+         const result = {};

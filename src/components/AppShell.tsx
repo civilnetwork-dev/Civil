@@ -97,7 +97,12 @@ export default function AppShell(props: { children: JSX.Element }) {
                 >
                     <span
                         class={s.door}
-                        data-hidden={index < 0 || index >= PLACES.length}
+                        // Solid writes `true` as an empty attribute, so the
+                        // style keys on presence: Settings, in the foot, and
+                        // pages with no row (Restricted domains) show no door.
+                        data-hidden={
+                            index < 0 || index >= PLACES.length ? "" : undefined
+                        }
                         aria-hidden="true"
                     />
                     <For each={PLACES}>{row}</For>

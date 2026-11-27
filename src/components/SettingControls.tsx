@@ -145,6 +145,16 @@ export function Select<T extends string | number>(props: {
                 </For>
             </select>
             <IconChevronDown size={14} class={s.selectMark} />
+            {/* rx: the well's 12px corner less half the 2px line. */}
+            <svg class={s.selectLoop} aria-hidden="true">
+                <rect
+                    class={s.selectLoopLine}
+                    width="100%"
+                    height="100%"
+                    rx="11"
+                    pathLength="100"
+                />
+            </svg>
         </span>
     );
 }

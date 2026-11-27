@@ -23,7 +23,14 @@ export const shell = style(
         minHeight: "100svh",
         color: vars.color.firn,
         fontFamily: FONT_SANS,
-        "@media": { [PHONE]: { gridTemplateColumns: "minmax(0, 1fr)" } },
+        "@media": {
+            // The page row takes the height a short page leaves over; as two
+            // auto rows, the nav row grew with it (327px on an empty History).
+            [PHONE]: {
+                gridTemplateColumns: "minmax(0, 1fr)",
+                gridTemplateRows: "auto 1fr",
+            },
+        },
     }),
 );
 
@@ -135,7 +142,7 @@ export const door = style({
     background: vars.color.cobalt,
     transform: `translateY(calc(var(--door) * ${PITCH}px))`,
     transition: `transform ${DUR.lift} ${EASE.enter}, opacity ${DUR.base} ${EASE.standard}`,
-    selectors: { '&[data-hidden="true"]': { opacity: 0 } },
+    selectors: { "&[data-hidden]": { opacity: 0 } },
     "@media": { [PHONE]: { display: "none" } },
 });
 

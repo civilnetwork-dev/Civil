@@ -15,7 +15,8 @@ and managed-browser evidence are not established by passing product tests.
   Placeholder checker routes were removed. Manual choices include mapped
   extensions, with the same message for unsupported selections. Detection
   storage keeps its automatically observed values. Submission requires a
-  supported selection, which also prevents an empty Results table.
+  supported selection, which also prevents an empty Results table. Only
+  registered checker POSTs spend quota.
 - Middleware adds dedicated analytics/classification hosts, Dyknow's block
   destination and the exact Gopher Pub/Sub topic POST. ClassLink authentication,
   Gopher inventory/support and unrelated Pub/Sub traffic remain available.
@@ -36,6 +37,32 @@ and managed-browser evidence are not established by passing product tests.
 
 ## Verification
 
+On 20 November 2026 the current checkout passed **1,026 tests** with one
+skipped, plus type checking, lint, formatting, configuration bundling and
+the production build. Built SSR returned HTTP 200 for Setup, Settings and
+Filter Check. The build reported the existing ineffective dynamic import
+warning for the file system dependency. The ClassLink PostgreSQL
+and Redis replay also passed both cases on the current migrations and
+BetterAuth 1.7.27. [ClassLink verification](../classlink-auth.md#verification-before-enabling-a-live-client)
+
+### Linux container build
+
+The Linux Docker build compiled the native Wisp addon, built the configuration
+and production assets, and finished installing production dependencies. Podman
+disconnected while copying the builder output into the runtime image. The VM
+then reported a read-only container filesystem, and the host drive had under
+300 MiB free when checked. The checkout's runtime image was unavailable, so the
+network-disabled backend smoke test did not run.
+
+The Docker context now excludes `.env` and its local variants. A separate
+offline build with synthetic files verified that those files are excluded
+and `.env.example` is retained. The audit build also used an ignore file
+that excluded local credentials and generated evidence. The build log,
+context rules, smoke script and commands are in
+`extensions/filter-audit-2026-11-20/unix-backend/`. The smoke test covers
+health, anonymous sign-in and sign-out, provider availability, checker routes
+and the Wisp loopback refusal once a working runtime image is available.
+
 | Check | Observed result |
 |---|---|
 | `bun run test` | 1,011 passed, one skipped, 98 files after the capability and manual-selection corrections |
@@ -51,9 +78,37 @@ and managed-browser evidence are not established by passing product tests.
 | Offline catalog, two inputs | 61 builds per input, 55 stable runtime/configuration hashes and four assessed incomplete rows after the Prisma capability correction |
 
 Tests cover configured and disabled ClassLink, signed mock OAuth success and
-failure, state/nonce/signature/issuer/audience rejection, missing email, bounded
-UserInfo errors, explicit different-email linking, anonymous conversion, framed
-navigation and local sign-out. No live registered ClassLink client was available.
+failure, state/nonce/signature/issuer/audience rejection, authorized-party
+validation, missing email, bounded UserInfo errors, explicit different-email
+linking, anonymous conversion, framed navigation and local sign-out. No live
+registered ClassLink client was available.
+
+### Local backend route verification
+
+Two loopback-only Windows fixtures ran the built application through
+`run.ts` and its real HTTP routes. The health check, disabled ClassLink
+provider check, logged-out session probe and checker page passed. An empty
+Securly checker request initially returned HTTP 500. The route now rejects
+missing, blank or non-string required fields with HTTP 400 before lookup.
+The initial fixture needed two processes because unregistered checker POSTs
+spent quota. On 21 November, one process checked all five unavailable
+paths and the unregistered control. Each returned the same HTTP 200 HTML
+fallback with no quota headers. The registered Securly route returned
+HTTP 400 and reported four remaining checks. The quota regression test
+also drove a registered checker through five requests and the subsequent
+HTTP 429 response. The full run with `bunx vitest run --maxWorkers=4`
+passed **1,031 tests** with one skipped. The default run reported a
+ClassLink timeout and a second ClassLink failure.
+
+The Windows addon rejected the native Wisp callback with
+`routeUpgradeCallbacks is not supported on this platform`. The existing
+Linux VM still reported an SSH handshake failure and WSL returned an I/O
+error when launching a mount query. Native Wisp on Linux and live
+ClassLink sign-in remain unverified. The Windows command and both outcomes
+are in `extensions/filter-audit-2026-11-20/unix-backend/` as
+`windows-http-command.txt`, `windows-http.jsonl` and `windows-wisp.txt`.
+The 21 November receipt and command are `windows-http-quota.json`
+and `windows-http-quota-command.txt` in the same directory.
 
 The initial retained five-vendor research performed 116 exact Wayback queries:
 75 found captures, 40 returned none and one failed with HTTP 403. Five relevant
@@ -194,7 +249,7 @@ peer completes startup with both registration fixtures. The single-extension
 catalog receipt still records the missing-peer error.
 
 The [storefront history follow-up](filter-audit-2026-11-12-storefront-history.md)
-records seven archived Google listings for Gopher Premium and both
+records nine archived Google listings for Gopher Premium and both
 ClassLink extensions. The nine candidate package downloads returned 404.
 
 The [ClassLink deployment follow-up](../classlink-auth.md#user-and-account-behavior)
@@ -204,20 +259,101 @@ a loopback check through the Hono Node adapter. The refreshed suite reports
 1,013 passed and one skipped. Type checking, lint, formatting, configuration
 bundles and the production build pass.
 
-The final manual-picker UI check uses normal Vite page entrypoints in Chrome
-156 at 1366×768 and 390×844. Unsupported selections retain their messages,
-submit no classifier requests and leave detection storage intact. The disabled
-check action produces no empty Results table. Settings hides its unavailable
-ClassLink section, navigation entry and sign-in button. Both screen sizes have
-zero page errors and horizontal overflow. The test's disabled-auth responses
-are local fixtures. Evidence is in
-`extensions/filter-audit-2026-11-10/manual-filter-ui/browser-replay.json` and the
-two corresponding screenshots. A first test fixture matched frontend source
-imports as API requests. Restricting it to origin-root `/api/` paths fixed the
-test harness. Final configuration and production build logs are retained under
-`extensions/filter-audit-2026-11-10/`.
+The [LaunchPad discovery follow-up](../classlink-auth.md#launchpad-discovery-evidence)
+compares live public metadata with Wayback captures and records the remaining
+registered-client checks. The cancellation regression covers Settings
+redirection and callback state consumption without a token exchange.
+
+The current UI replay uses Vite routes in Chrome 157 at 1366×768 and 390×844.
+Manual chips offer checkable vendors. Replaying the normal detection event
+with all five new extensions shows their “Can't check … yet” notes, sends no
+classifier requests and leaves detection storage intact after a manual chip
+is toggled on and off. The disabled check action produces no Results table.
+
+With the capability off, Settings hides the ClassLink account section,
+navigation entry, button and description. With the capability on, Setup
+shows the button and the same-origin Settings frame navigates the top-level
+page to mock authorization. The framed request uses the site root for
+success and Settings for errors. Both sizes showed no horizontal overflow or
+uncaught page errors. The replay uses simulated detections and local OAuth
+responses. It does not verify installed-extension detection or live sign-in.
+
+Reproduce with Vite listening on 127.0.0.1:5173 and
+`node extensions/filter-audit-2026-11-10/manual-filter-ui/replay.cjs .playwright-mcp/classlink-checker-2026-11-14-settled`.
+The browser receipt and eight screenshots are in the specified output
+directory. The earlier Chrome 156 receipts remain in
+`extensions/filter-audit-2026-11-10/manual-filter-ui/`.
+
+The [native startup follow-up](filter-audit-2026-11-13-native-startup.md) loads
+four complete signed source trees in fresh Chrome profiles with external
+traffic denied. It records Dyknow's OS gate, Gopher's two unmanaged-device
+rejections, and both ClassLink workers' registration. The separate
+[OneClick coverage map](filter-audit-2026-11-13-oneclick-coverage.md) identifies
+five remaining locally testable monitoring groups. These observations do not
+replace managed ChromeOS or authenticated service evidence.
+
+The [OneClick monitoring follow-up](filter-audit-2026-11-14-oneclick-monitoring.md)
+adds 20 replay groups, six Chrome page groups, and native worker restart and
+reinjection evidence. The original 15 analytics groups still pass, as do all
+180 tests in the required offline probe suite. Active tracking after a native
+restart and the first-window callback discrepancy remain unresolved.
 
 ## Completion audit and remaining work
+
+The [legacy channel recheck](filter-audit-2026-11-14-legacy-channels.md) records
+five `noupdate` responses, the Cisco ChromeOS version boundary, and five
+historical mirror denials. The two offered packages match retained releases.
+
+The [five-package recheck](filter-audit-2026-11-14-current-packages.md) verifies
+fresh downloads for all five exact IDs, including current Gopher Premium
+delivery. All 918 extracted files match the retained signed archives. Ten
+offline replay observations cover the fresh packages on the two documents.
+An additional verification distinguishes the Web Store's pinned attestation
+from each package's developer-key proof and confirms Dyknow's legacy manifest
+key across the three retained Crextnaut builds.
+
+The [Prisma distribution follow-up](filter-audit-2026-11-14-prisma-distribution.md)
+corrects the downloader's XML feed handling and reauthenticates the public
+stable package. Historical work yielded one archived deployment guide and
+no older signed build. Two artifact searches timed out.
+
+The [15 November bundle refresh](filter-audit-2026-11-15-bundle-publication.md)
+publishes completed bundles atomically and authenticates the new Prisma
+stable release 1.9065.0 alongside its retained predecessor.
+Its [native Chromium replay](filter-audit-2026-11-15-bundle-publication.md#native-chromium-startup)
+confirms both Prisma workers start offline and records the browser's
+blocking-listener rejection without enterprise installation policy.
+The [20 November restart replay](filter-audit-2026-11-15-bundle-publication.md#worker-restart-20-november-2026)
+confirms fresh worker execution contexts and retained local values except
+for the heartbeat. REA analysis of the newer worker remains incomplete
+after two timed-out attempts.
+The [20 November stable refresh](filter-audit-2026-11-15-bundle-publication.md#prisma-stable-refresh-20-november-2026)
+authenticates 1.9115.0 and verifies that its declared detection resource
+matches 1.9065.0 byte for byte.
+The [signed binary inventory](filter-audit-2026-11-15-bundle-publication.md#signed-package-binary-inventory-20-november-2026)
+checks 1,910 files across seven signed releases and locates Prisma's Wasm
+markers in file-type detection code. Installed native companions remain
+unverified.
+The [stable URL comparison](filter-audit-2026-11-15-bundle-publication.md#prisma-url-inventory-after-the-stable-refresh-21-november-2026)
+finds identical literal sets across the two latest versions and identifies
+312 catalog redirect destinations and one regional asset origin missing
+from the earlier ledger.
+
+The [Analytics+ launch response replay](filter-audit-2026-11-11-analytics-plus.md#launch-replies-and-login-state-20-november-2026)
+covers the three launch methods and verifies that a delayed rejection
+leaves a newer token in place. Archived beta portal pages confirm the
+separate functional hosts.
+
+The [15 November manifest dataset check](filter-audit-2026-11-12-storefront-history.md#public-manifest-datasets-15-november-2026)
+recovers earlier manifest versions for OneClick, ContentKeeper and Mobile
+Guardian. The OneClick 12.5 manifest matches signed 12.7 declarations except
+for the version field. Signed 12.5 package acquisition remains open.
+The [2019 storefront captures](filter-audit-2026-11-12-storefront-history.md#chrome-catalog-and-storefronts-from-2019)
+date OneClick 8.1.1 and 8.9 to that year and confirm earlier catalog entries
+for the exact ContentKeeper and Mobile Guardian IDs.
+The [OneClick transition lead](filter-audit-2026-11-12-storefront-history.md#oneclick-manifest-v3-transition-lead-20-november-2026)
+places the reported Manifest V3 change at 12.1. The public download
+authenticated as 12.7. Signed 12.1 bytes remain missing.
 
 The corrections to the checker and unavailable-account UI are complete. The
 following broader goal requirements remain open and must not be inferred from
@@ -240,5 +376,5 @@ the checks above:
   Unix Wisp/backend deployment and registered ClassLink consent/callback behavior
   when those environments are available.
 
-Existing worktree changes were preserved. No deployment, registration, database
-migration, commit or vendor-account action was performed.
+Database migrations ran in disposable fixtures. Live deployment and vendor
+account registration remain open.

@@ -48,7 +48,7 @@ function canonicalCallback(value: unknown, origin: string): boolean {
 
 async function classLinkProfile(
     tokens: { idToken?: string; accessToken?: string },
-    issuer: string,
+    config: ClassLinkConfig,
 ) {
     if (!tokens.idToken) return null;
     try {
@@ -56,8 +56,13 @@ async function classLinkProfile(
         const claims = JSON.parse(
             Buffer.from(tokens.idToken.split(".")[1], "base64url").toString(),
         ) as Record<string, unknown>;
+        const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+        // Civil trusts only its own ClassLink client as an audience.
         if (
-            claims.iss !== issuer ||
+            claims.iss !== config.issuer ||
+            audiences.length === 0 ||
+            audiences.some(audience => audience !== config.clientId) ||
+            (claims.azp !== undefined && claims.azp !== config.clientId) ||
             typeof claims.sub !== "string" ||
             !claims.sub.trim()
         ) {
@@ -65,7 +70,11 @@ async function classLinkProfile(
         }
         const profile = z.email().safeParse(claims.email).success
             ? claims
-            : await classLinkUserInfo(issuer, claims.sub, tokens.accessToken);
+            : await classLinkUserInfo(
+                  config.issuer,
+                  claims.sub,
+                  tokens.accessToken,
+              );
         if (!profile) return null;
         return {
             sub: claims.sub,
@@ -89,6 +98,7 @@ export function classLinkProvider(config: ClassLinkConfig): GenericOAuthConfig {
     return {
         providerId: "classlink",
         discoveryUrl: `${config.issuer.replace(/\/$/, "")}/.well-known/openid-configuration`,
+        expectedIssuer: config.issuer,
         requireIdTokenVerification: true,
         clientId: config.clientId,
         clientSecret: config.clientSecret,
@@ -99,7 +109,7 @@ export function classLinkProvider(config: ClassLinkConfig): GenericOAuthConfig {
         disableProviderLogout: true,
         accountSubject: ({ profile }) =>
             JSON.stringify([config.issuer, profile.sub]),
-        getUserInfo: async tokens => classLinkProfile(tokens, config.issuer),
+        getUserInfo: async tokens => classLinkProfile(tokens, config),
     };
 }
 

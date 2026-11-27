@@ -10,8 +10,9 @@ import { PALETTE } from "./styles/palette";
  * main thread, so a copy there would cost each tab a WASM transport it never
  * uses.
  */
-// swUtils imports bare-mux as an ES module. Loading its UMD build here also
-// published an unused BareMux global that installed extension probes identify.
+// The transports load as ES modules from scramjet_init. bare-mux's UMD build
+// once sat here too and published an unused BareMux global that installed
+// extension probes identify; bare-mux is gone now.
 const proxyScripts = [
     runtimeScripts.engine,
     runtimeScripts.controller,

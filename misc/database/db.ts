@@ -1,9 +1,8 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { ENV } from "varlock/env";
 
-import { requireEnv } from "../env";
-
-const client = postgres(requireEnv("DATABASE_URL"), {
+const client = postgres(ENV.DATABASE_URL, {
     max: 20,
     idle_timeout: 30,
     connect_timeout: 10,

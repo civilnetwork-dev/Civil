@@ -34,7 +34,14 @@
  * pass.
  */
 
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    renameSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -48,13 +55,12 @@ import { extensionEntries, type ExtensionEntry } from "./extensionCatalog";
 const EXTENSIONS_JSON_URL =
     "https://raw.githubusercontent.com/civilnetwork-dev/Filter-Sources/main/extensions.json";
 
-/** The Chrome version the Omaha query claims to be. Stale is fine: nothing in
- *  the response depends on it (see the note in Filter-Sources' omaha.zig); the
- *  request just has to carry a plausible one. */
+/** Chrome version advertised by the downloader. The update service can
+ *  withhold a package when this is below its minimum browser version. */
 const PRODVERSION = "151.0.7922.173";
 
-/** The Omaha request Chrome itself sends, asking with an ancient local version
- *  so the server always returns the full record rather than "noupdate". */
+/** Request a full update record by advertising an uninstalled local version.
+ *  Eligibility still depends on the server's distribution rules. */
 export function buildOmahaUrl(
     updateUrl: string,
     id: string,
@@ -76,14 +82,25 @@ export function buildOmahaUrl(
  * around.
  */
 export function codebaseForApp(xml: string, id: string): string | undefined {
+    return updateForApp(xml, id)?.codebase;
+}
+
+function updateForApp(xml: string, id: string) {
     // GoGuardian, Hapara and Lightspeed use single-quoted XML attributes.
     // Parse XML instead of depending on quote style or attribute order.
     const parsed = new XMLParser({ ignoreAttributes: false }).parse(xml);
     const apps = parsed?.gupdate?.app;
     const entries = Array.isArray(apps) ? apps : [apps];
-    const app = entries.find(entry => entry?.["@_appid"] === id);
-    const codebase = app?.updatecheck?.["@_codebase"];
-    return typeof codebase === "string" ? codebase : undefined;
+    const update = entries.find(
+        entry => entry?.["@_appid"] === id,
+    )?.updatecheck;
+    const codebase = update?.["@_codebase"];
+    const version = update?.["@_version"];
+    if (typeof codebase !== "string") return undefined;
+    return {
+        codebase,
+        advertisedVersion: typeof version === "string" ? version : undefined,
+    };
 }
 
 /**
@@ -125,7 +142,9 @@ async function loadEntries(): Promise<ExtensionEntry[]> {
     return extensionEntries((await res.json()) as ExtensionEntry[]);
 }
 
-async function downloadPackage(entry: ExtensionEntry): Promise<Uint8Array> {
+async function downloadPackage(
+    entry: ExtensionEntry,
+): Promise<{ bytes: Uint8Array; advertisedVersion?: string }> {
     const url =
         entry.source === "crx" || entry.source === "manifest"
             ? entry.updateUrl
@@ -134,20 +153,35 @@ async function downloadPackage(entry: ExtensionEntry): Promise<Uint8Array> {
     if (!response.ok)
         throw new Error(`Update request failed: ${response.status}`);
     if (entry.source === "crx")
-        return new Uint8Array(await response.arrayBuffer());
-    const codebase = codebaseForApp(await response.text(), entry.id);
-    if (!codebase || new URL(codebase).protocol !== "https:")
+        return { bytes: new Uint8Array(await response.arrayBuffer()) };
+    const update = updateForApp(await response.text(), entry.id);
+    if (!update || new URL(update.codebase).protocol !== "https:")
         throw new Error("No HTTPS package for the expected extension ID");
-    const packageResponse = await fetch(codebase);
+    const packageResponse = await fetch(update.codebase);
     if (!packageResponse.ok)
         throw new Error(`Package request failed: ${packageResponse.status}`);
-    return new Uint8Array(await packageResponse.arrayBuffer());
+    return {
+        bytes: new Uint8Array(await packageResponse.arrayBuffer()),
+        advertisedVersion: update.advertisedVersion,
+    };
+}
+
+function comparableVersion(value: unknown): string | undefined {
+    if (
+        typeof value !== "string" ||
+        !/^(0|[1-9]\d{0,4})(\.(0|[1-9]\d{0,4})){0,3}$/.test(value) ||
+        value.split(".").some(part => Number(part) > 65535)
+    )
+        return undefined;
+    // Chrome treats omitted version components as zero.
+    return value.replace(/(?:\.0)+$/, "");
 }
 
 export function unpackPackage(
     crx: Uint8Array,
     entry: ExtensionEntry,
     dir: string,
+    advertisedVersion?: string,
 ) {
     const signed = String.fromCharCode(...crx.subarray(0, 4)) === "Cr24";
     if (entry.source && !signed)
@@ -159,6 +193,14 @@ export function unpackPackage(
     const parsed = JSON.parse(new TextDecoder().decode(manifest[1]));
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
         throw new Error("Package manifest is invalid");
+    if (advertisedVersion !== undefined) {
+        const expected = comparableVersion(advertisedVersion);
+        if (
+            expected === undefined ||
+            comparableVersion(parsed.version) !== expected
+        )
+            throw new Error("Package version does not match the update feed");
+    }
     const root = resolve(dir);
     for (const [path] of files) {
         if (
@@ -168,17 +210,20 @@ export function unpackPackage(
         )
             throw new Error("Package file escapes the extension directory");
     }
-    // Write the cache marker last so a failed extraction is retried.
-    files.sort(
-        ([left], [right]) =>
-            Number(left === "manifest.json") -
-            Number(right === "manifest.json"),
-    );
-    for (const [path, data] of files) {
-        if (path.endsWith("/") || data.length === 0) continue;
-        const abs = resolve(root, path);
-        mkdirSync(dirname(abs), { recursive: true });
-        writeFileSync(abs, data);
+    // Keep partial writes out of the cache and publish on the same filesystem.
+    const parent = dirname(root);
+    mkdirSync(parent, { recursive: true });
+    const staging = mkdtempSync(join(parent, ".bundle-"));
+    try {
+        for (const [path, data] of files) {
+            if (path.endsWith("/")) continue;
+            const abs = resolve(staging, path);
+            mkdirSync(dirname(abs), { recursive: true });
+            writeFileSync(abs, data);
+        }
+        renameSync(staging, root);
+    } finally {
+        rmSync(staging, { recursive: true, force: true });
     }
 }
 
@@ -186,15 +231,16 @@ async function downloadOne(
     entry: ExtensionEntry,
     dest: string,
 ): Promise<"downloaded" | "cached" | "failed"> {
+    if (!/^[a-z0-9_-]+$/i.test(entry.folder)) return "failed";
+    const dir = join(dest, entry.folder);
+    const manifest = join(dir, "manifest.json");
     try {
-        if (!/^[a-z0-9_-]+$/i.test(entry.folder))
-            throw new Error("Invalid extension folder");
-        const dir = join(dest, entry.folder);
-        if (existsSync(join(dir, "manifest.json"))) return "cached";
-        unpackPackage(await downloadPackage(entry), entry, dir);
+        if (existsSync(manifest)) return "cached";
+        const { bytes, advertisedVersion } = await downloadPackage(entry);
+        unpackPackage(bytes, entry, dir, advertisedVersion);
         return "downloaded";
     } catch {
-        return "failed";
+        return existsSync(manifest) ? "cached" : "failed";
     }
 }
 

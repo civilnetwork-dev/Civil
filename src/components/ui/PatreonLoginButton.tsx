@@ -113,7 +113,7 @@ export default function PatreonLoginButton() {
             fallback={
                 <button class={s.button} disabled type="button">
                     <IconPatreon size={15} />
-                    Login with Patreon
+                    Sign in with Patreon
                 </button>
             }
         >
@@ -126,7 +126,7 @@ export default function PatreonLoginButton() {
                         type="button"
                     >
                         <IconPatreon size={15} />
-                        {user() ? "Connect Patreon" : "Log in with Patreon"}
+                        {user() ? "Connect Patreon" : "Sign in with Patreon"}
                     </button>
                 }
             >

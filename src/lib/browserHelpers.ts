@@ -7,7 +7,40 @@ export function gstaticFavicon(url: string, size = 32): string {
     return `/api/favicon?url=${encodeURIComponent(url)}&size=${size}`;
 }
 
-export const WS_URL = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/suggestions`;
+const WS_URL = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/suggestions`;
+
+/** What the search boxes use of the suggestions WebSocket. */
+export interface SuggestionSocket {
+    readonly readyState: number;
+    onmessage: ((event: MessageEvent<string>) => void) | null;
+    send(data: string): void;
+    close(): void;
+}
+
+/**
+ * The server's suggestions WebSocket (run.ts). The Isolated Web App has no
+ * server, and its service worker sees no WebSocket, so there each message
+ * is posted to the worker instead, which answers as the server would.
+ */
+export function suggestionSocket(): SuggestionSocket {
+    if (location.protocol !== "isolated-app:") return new WebSocket(WS_URL);
+    const socket: SuggestionSocket = {
+        readyState: WebSocket.OPEN,
+        onmessage: null,
+        send(data) {
+            void fetch("/suggestions", { method: "POST", body: data })
+                .then(r => r.text())
+                .then(text =>
+                    socket.onmessage?.(
+                        new MessageEvent("message", { data: text }),
+                    ),
+                )
+                .catch(() => {});
+        },
+        close() {},
+    };
+    return socket;
+}
 
 export function displayUrl(raw: string): string {
     try {

@@ -1,0 +1,19 @@
+diff --git a/lib/html-parser/HTMLParser.js b/lib/html-parser/HTMLParser.js
+index 65de1f2fcd24e0119b157dfbece72e69360300b2..09852f1b417d5e5c673bcdde8e93b435f2ec0995 100644
+--- a/lib/html-parser/HTMLParser.js	
++++ b/lib/html-parser/HTMLParser.js	
+@@ -208,8 +208,12 @@ export default class HTMLParser {
+                     // match[8] is matching ">" (e.g. "<div>").
+                     if (match[7] || match[8] || match[2]) {
+                         if (this.nextElement) {
+-                            const attributeString = html.substring(this.startTagIndex, match[2] ? this.markupRegExp.lastIndex - 1 : match.index);
+-                            const isSelfClosed = !!match[7];
++                            // Civil patch: per WHATWG, the "/" of "/>" right after an unquoted value
++                            // ("<a href=/>") belongs to the value and does not self-close the tag.
++                            // Solid's compiler emits such templates once it folds constants into them.
++                            const unquotedSlash = !!match[7] && /=\s*[^\s"'=<>`]*$/.test(html.substring(this.startTagIndex, match.index));
++                            const attributeString = html.substring(this.startTagIndex, match[2] ? this.markupRegExp.lastIndex - 1 : unquotedSlash ? match.index + 1 : match.index);
++                            const isSelfClosed = !!match[7] && !unquotedSlash;
+                             this.parseEndOfStartTag(attributeString, isSelfClosed);
+                         }
+                         else {

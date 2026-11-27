@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
-import { baremuxPath } from "@mercuryworkshop/bare-mux/node";
 import { expect, it } from "vitest";
 
 import { runtimeAssets } from "./config/shared/runtimeScripts";
@@ -21,7 +20,6 @@ const SOURCES = [
         runtimeAssets.epoxy,
         "node_modules/@mercuryworkshop/epoxy-transport/dist/index.mjs",
     ],
-    [runtimeAssets.muxTransport, "dist-config/baremux-transport/index.mjs"],
 ];
 // Lightspeed Filter Helper 1.5.1.1793289492 detectBareMux resource predicates.
 const RESOURCE_MARKERS = [
@@ -49,17 +47,6 @@ it.each(SOURCES)(
         expect(RESOURCE_MARKERS.some(pattern => pattern.test(url))).toBe(false);
     },
 );
-
-it("serves the shared worker without exposing the upstream path", async () => {
-    const url = `${runtimeAssets.mux}/worker.js`;
-    const response = await runtimeScriptRoutes.request(url);
-    expect(response.status).toBe(200);
-    expect(response.headers.get("location")).toBeNull();
-    expect(await response.text()).toBe(
-        await readFile(resolve(baremuxPath, "worker.js"), "utf8"),
-    );
-    expect(RESOURCE_MARKERS.some(pattern => pattern.test(url))).toBe(false);
-});
 
 it.each(Object.values(runtimeAssets))(
     "keeps missing %s assets out of SSR",
