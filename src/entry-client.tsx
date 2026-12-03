@@ -132,11 +132,19 @@ function startPostHog(
         // Session recording stays on for the browser chrome only: the tab
         // frames sit under RECORDER_BLOCK_CLASS (BrowserChrome.tsx), so the
         // sites students visit never land in a replay.
-        before_send: event =>
-            event?.event === "$exception" &&
-            isKnownBenignException(event.properties)
-                ? null
-                : event,
+        before_send: event => {
+            if (
+                !event ||
+                (event.event === "$exception" &&
+                    isKnownBenignException(event.properties))
+            )
+                return null;
+            // Set per event, not with register(): super properties persist
+            // in storage every document shares, so a tab still running an
+            // older build would relabel the newer one's events.
+            event.properties.civil_built_at = __CIVIL_BUILT_AT__;
+            return event;
+        },
     });
     // The npm build keeps its instance to itself; every `window.posthog?.`
     // caller (swUtils, SearchBar, FilterCheckPage) was a silent no-op.
