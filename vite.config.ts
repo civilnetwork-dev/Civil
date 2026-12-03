@@ -257,8 +257,16 @@ function plugins() {
     ];
 }
 
+// Every PostHog event carries this (src/entry-client.tsx), so the data says
+// which build a visitor ran. Weeks after the bundled session recorder merged,
+// production still served a build without it, and the only way to tell was
+// to download the live entry chunk. A timestamp, not a commit:
+// .dockerignore keeps .git out of the Docker build.
+const builtAt = new Date().toISOString();
+
 export default defineConfig(() => {
     return {
+        define: { __CIVIL_BUILT_AT__: JSON.stringify(builtAt) },
         resolve: resolveConfig,
         environments,
         // Nitro used to set this: one resolved config, so one instance of each
