@@ -3,7 +3,7 @@ import { hydrate } from "@solidjs/web";
 import { ENV } from "varlock/env";
 
 import { extensionsSyncExternalKeys } from "~/api/extensions";
-import { isProductionHost } from "~/lib/analytics";
+import { isKnownBenignException, isProductionHost } from "~/lib/analytics";
 import { onLsChange } from "~/lib/reactiveStorage";
 import { getSetting, needsSetup, SETTINGS } from "~/lib/settings";
 
@@ -129,36 +129,14 @@ function startPostHog(
         // Nothing reads feature flags, so skip their billed evaluation; /flags
         // still runs and loads the remote config replay depends on.
         advanced_disable_feature_flags: true,
-        // Two exception classes seen in production error tracking are real
-        // but not actionable, and this is where to drop them rather than
-        // silently swallowing them earlier (autocapture still sees and
-        // handles them normally; only the *report* is skipped):
-        //  - epoxy's own WASM runtime (src/lib/transport.ts's failover
-        //    order) throws this the instant a stale closure fires
-        //    after the transport has already died and been rotated away
-        //    from. The user-facing side of that is already handled by that
-        //    same rotation's retry/fallback UI (the load watchdog in
-        //    src/lib/useIframeManager.ts); re-reporting the WASM's own
-        //    internal panic on top of that is just noise.
-        //  - PostHog's own session-replay recorder (rrweb) walks into the
-        //    sandboxed Scramjet proxy frame and gets the exact SecurityError
-        //    a real cross-origin frame would throw: an intentional
-        //    boundary the proxy's whole design depends on, not a bug.
-        before_send: event => {
-            if (event?.event !== "$exception") return event;
-            const values = event.properties.$exception_values;
-            const isKnownBenign =
-                Array.isArray(values) &&
-                values.some(
-                    v =>
-                        typeof v === "string" &&
-                        (v.includes(
-                            "closure invoked recursively or after being dropped",
-                        ) ||
-                            v.includes("from accessing a cross-origin frame")),
-                );
-            return isKnownBenign ? null : event;
-        },
+        // Session recording stays on for the browser chrome only: the tab
+        // frames sit under RECORDER_BLOCK_CLASS (BrowserChrome.tsx), so the
+        // sites students visit never land in a replay.
+        before_send: event =>
+            event?.event === "$exception" &&
+            isKnownBenignException(event.properties)
+                ? null
+                : event,
     });
     // The npm build keeps its instance to itself; every `window.posthog?.`
     // caller (swUtils, SearchBar, FilterCheckPage) was a silent no-op.

@@ -2,7 +2,7 @@
 import type { PostHog } from "posthog-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { captureChange } from "./analytics";
+import { captureChange, isKnownBenignException } from "./analytics";
 
 const capture = vi.fn();
 let optedOut = false;
@@ -25,6 +25,18 @@ afterEach(() => {
     optedOut = false;
     localStorage.clear();
     delete window.posthog;
+});
+
+const RECORDER_FILE =
+    "https://civil.quartinal.me/_build/assets/posthog-recorder-x.js";
+const APP_FILE = "https://civil.quartinal.me/_build/assets/BrowserChrome-x.js";
+const TO_LOWER = "Cannot read properties of undefined (reading 'toLowerCase')";
+
+const exception = (value: string, filename = APP_FILE) => ({
+    $exception_values: [value],
+    $exception_list: [
+        { type: "Error", value, stacktrace: { frames: [{ filename }] } },
+    ],
 });
 
 const send = (value: string) =>
@@ -52,5 +64,39 @@ describe("captureChange", () => {
         setURL("https://civil.quartinal.me/");
         send("a");
         expect(capture).toHaveBeenCalledOnce();
+    });
+});
+
+describe("isKnownBenignException", () => {
+    it("drops the known epoxy and recorder boundary errors", () => {
+        expect(
+            isKnownBenignException(
+                exception("closure invoked recursively or after being dropped"),
+            ),
+        ).toBe(true);
+        expect(
+            isKnownBenignException(
+                exception(
+                    "Blocked a frame from accessing a cross-origin frame.",
+                ),
+            ),
+        ).toBe(true);
+    });
+
+    it("drops the toLowerCase TypeError only from the recorder", () => {
+        expect(isKnownBenignException(exception(TO_LOWER, RECORDER_FILE))).toBe(
+            true,
+        );
+        expect(isKnownBenignException(exception(TO_LOWER))).toBe(false);
+    });
+
+    it("keeps other exceptions and malformed properties", () => {
+        expect(isKnownBenignException(exception("boom"))).toBe(false);
+        expect(
+            isKnownBenignException({
+                $exception_values: "x",
+                $exception_list: [null],
+            }),
+        ).toBe(false);
     });
 });

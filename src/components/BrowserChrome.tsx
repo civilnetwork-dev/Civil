@@ -23,6 +23,7 @@ import Specimen from "~/components/Specimen";
 import TabSearch from "~/components/TabSearch";
 import { TabPill } from "~/components/ui/TabPill";
 import { UrlBar } from "~/components/ui/UrlBar";
+import { RECORDER_BLOCK_CLASS } from "~/lib/analytics";
 import {
     createTabHistory,
     loadSession,
@@ -650,7 +651,7 @@ function Frames(props: {
     register: (id: string, el: HTMLIFrameElement) => void;
 }) {
     return (
-        <>
+        <div class={[s.browserFrames, RECORDER_BLOCK_CLASS]}>
             {/*
              * Keyed by tab id, unlike the lists around it: a frame is a
              * live page that has to stay with its tab. Keyed by index,
@@ -669,7 +670,7 @@ function Frames(props: {
                     />
                 )}
             </For>
-        </>
+        </div>
     );
 }
 
