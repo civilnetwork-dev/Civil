@@ -525,6 +525,10 @@ export const browserViewport = style({
     background: vars.color.stratum,
 });
 
+// Holds the tab frames only so the session recorder can be told to skip
+// them; the frames still lay out against browserViewport.
+export const browserFrames = style({ display: "contents" });
+
 // Dark so an internal page does not flash white before it paints. A web page
 // with no background of its own still gets a white canvas: :root declares
 // color-scheme dark (global.css.ts), and the browser paints an opaque canvas
