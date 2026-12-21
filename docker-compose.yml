@@ -46,7 +46,7 @@ services:
         # before `compose build` or `compose up` to use the native addon.
         OBFUSCATE_ENGINE: "${OBFUSCATE_ENGINE:-obscura}"
         # Inlined into the client by the Vite build (see Dockerfile).
-        PUBLIC_POSTHOG_KEY: "${PUBLIC_POSTHOG_KEY:-}"
+        PUBLIC_POSTHOG_KEY: "${PUBLIC_POSTHOG_KEY}"
     restart: unless-stopped
     depends_on:
       postgres:
@@ -66,12 +66,15 @@ services:
       BETTER_AUTH_URL: ${BETTER_AUTH_URL}
       PATREON_CLIENT_ID: ${PATREON_CLIENT_ID}
       PATREON_CLIENT_SECRET: ${PATREON_CLIENT_SECRET}
-      CLASSLINK_ISSUER: ${CLASSLINK_ISSUER:-}
-      CLASSLINK_CLIENT_ID: ${CLASSLINK_CLIENT_ID:-}
-      CLASSLINK_CLIENT_SECRET: ${CLASSLINK_CLIENT_SECRET:-}
+      # Optional, but list them in the host's env file with no value:
+      # podman-compose 1.3 passes an unset ${X}, and any ${X:-}, through as
+      # literal text, which Varlock rejects at startup (2026-12-21 deploy).
+      CLASSLINK_ISSUER: ${CLASSLINK_ISSUER}
+      CLASSLINK_CLIENT_ID: ${CLASSLINK_CLIENT_ID}
+      CLASSLINK_CLIENT_SECRET: ${CLASSLINK_CLIENT_SECRET}
       IBOSS_SECURITY_KEY: ${IBOSS_SECURITY_KEY}
       PUBLIC_POSTHOG_KEY: ${PUBLIC_POSTHOG_KEY}
-      CHII_DOMAIN: ${CHII_DOMAIN:-}
+      CHII_DOMAIN: ${CHII_DOMAIN}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:9876/health 2>/dev/null || exit 1"]
       interval: 30s
