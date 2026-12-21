@@ -1,7 +1,7 @@
 diff --git a/dist/index.mjs b/dist/index.mjs
-index 867dd5f4dce161a41f834e9902b0daed492fe41e..9d5905276d283207cc073ba9e3e30ba0dea40354 100644
---- a/dist/index.mjs
-+++ b/dist/index.mjs
+index 867dd5f4dce161a41f834e9902b0daed492fe41e..52ab9ab4c52ad1335c286673da13db3265a936b1 100644
+--- a/dist/index.mjs	
++++ b/dist/index.mjs	
 @@ -179,6 +179,9 @@ function makeMutClosure(arg0, arg1, dtor, f) {
  function makeClosure(arg0, arg1, dtor, f) {
    const state = { a: arg0, b: arg1, cnt: 1, dtor };
@@ -12,7 +12,87 @@ index 867dd5f4dce161a41f834e9902b0daed492fe41e..9d5905276d283207cc073ba9e3e30ba0
      state.cnt++;
      try {
        return f(state.a, state.b, ...args);
-@@ -1558,13 +1561,22 @@ var EpoxyTransport = class {
+@@ -1450,11 +1453,30 @@ async function __wbg_init(module_or_path) {
+   if (typeof module_or_path === "string" || typeof Request === "function" && module_or_path instanceof Request || typeof URL === "function" && module_or_path instanceof URL) {
+     module_or_path = fetch(module_or_path);
+   }
++  if (module_or_path instanceof Uint8Array) raiseHeaderListSize(module_or_path);
+   __wbg_init_memory(imports);
+   const { instance, module: module2 } = await __wbg_load(await module_or_path, imports);
+   __wbg_finalize_init(instance, module2);
+ }
+ var epoxy_bundled_default = __wbg_init;
++// hyper's HTTP/2 client resets a stream whose response headers pass 16 KB
++// (its DEFAULT_MAX_HEADER_LIST_SIZE) and epoxy-tls never raises that, so
++// YouTube, whose headers are about 20 KB, failed with `Http2, Error { kind:
++// Reset(StreamId(1), PROTOCOL_ERROR, Library) }`. Chrome takes 256 KB.
++// hyper's h2 Config::default() writes initial_max_send_streams (100) and
++// max_header_list_size (16384) with one i64.const; its high half becomes
++// 65535, the most the constant's 7-byte encoding holds (a longer one would
++// shift every function after it). Any other build is left as it was.
++function raiseHeaderListSize(wasm) {
++  // i64.const 16384 << 32 | 100, then i64.store offset=328
++  const from = [66, 228, 128, 128, 128, 128, 128, 16, 55, 3, 200, 2];
++  const found = [];
++  for (let at = wasm.indexOf(from[0]); at !== -1 && found.length < 2; at = wasm.indexOf(from[0], at + 1)) {
++    if (from.every((byte, i) => wasm[at + i] === byte)) found.push(at);
++  }
++  // the constant's LEB128 for 65535 << 32 | 100
++  if (found.length === 1) wasm.set([228, 128, 128, 128, 240, 255, 63], found[0] + 1);
++}
+ var info = { version: "2.1.20-1", minimal: false, release: true, commit: "9cde724aea1a0f5e46b1c962b3d19ca1389af074" };
+ 
+ // src/main.ts
+@@ -1492,6 +1514,19 @@ var EpoxyTransport = class {
+   }
+   async meta() {
+   }
++  generation = 0;
++  replaced = null;
++  // epoxy-tls keeps the Wisp multiplexor of a connection that dropped (a
++  // proxy's idle timeout, a server restart, a sleeping laptop), and every
++  // stream after that fails with MuxTaskEnded until the page reloads. The
++  // first caller to find it dead replaces the connection; the rest wait.
++  revive(generation) {
++    if (generation === this.generation) {
++      this.generation++;
++      this.replaced = this.client.replace_stream_provider();
++    }
++    return this.replaced;
++  }
+   async request(remote, method, body, headers, signal) {
+     if (body instanceof Blob) body = await body.arrayBuffer();
+     try {
+@@ -1504,12 +1539,20 @@ var EpoxyTransport = class {
+         }
+         headersObj[key] = value;
+       }
+-      let res = await this.client.fetch(remote.href, {
++      const send = () => this.client.fetch(remote.href, {
+         method,
+         body,
+         headers: headersObj,
+         redirect: "manual"
+       });
++      const generation = this.generation;
++      // A stream the dead connection would not open sent nothing, so the
++      // request goes again once the connection is replaced.
++      let res = await send().catch(async (err) => {
++        if (!String(err).includes("(Connect, Wisp(MuxTaskEnded))") || body instanceof ReadableStream) throw err;
++        await this.revive(generation);
++        return send();
++      });
+       let headersEntries = [];
+       for (let [key, value] of Object.entries(res.rawHeaders)) {
+         if (Array.isArray(value)) {
+@@ -1552,19 +1595,33 @@ var EpoxyTransport = class {
+       }
+       headersObj[key] = value;
+     }
++    const generation = this.generation;
+     let ws = this.client.connect_websocket(
+       handlers,
+       url.href,
        protocols,
        headersObj
      );
@@ -21,8 +101,12 @@ index 867dd5f4dce161a41f834e9902b0daed492fe41e..9d5905276d283207cc073ba9e3e30ba0
 +    // send and close used to re-await it, and scramjet-controller calls them
 +    // without awaiting (a page closes its socket once told the connect
 +    // failed), so each call re-threw the same refusal, unhandled.
-+    const opened = ws.catch(() => null);
 +    const warn = (error) => console.warn("[epoxy] websocket", error);
++    const opened = ws.catch((error) => {
++      // the page hears of this one through onerror; its next try gets through
++      if (String(error).includes("MuxTaskEnded")) this.revive(generation).catch(warn);
++      return null;
++    });
      return [
        async (data) => {
          if (data instanceof Blob) data = await data.arrayBuffer();

@@ -17,6 +17,8 @@ const BLOCKLIST = [
     "   whitespace.example   ",
 ].join("\n");
 
+let loadedBeforeInit: boolean;
+let bannedDomainsLoaded: typeof import("../misc/database/bannedDomains").bannedDomainsLoaded;
 let initBannedDomains: typeof import("../misc/database/bannedDomains").initBannedDomains;
 let matchBannedDomain: typeof import("../misc/database/bannedDomains").matchBannedDomain;
 let getBannedDomains: typeof import("../misc/database/bannedDomains").getBannedDomains;
@@ -36,11 +38,19 @@ beforeAll(async () => {
     initBannedDomains = mod.initBannedDomains;
     matchBannedDomain = mod.matchBannedDomain;
     getBannedDomains = mod.getBannedDomains;
+    bannedDomainsLoaded = mod.bannedDomainsLoaded;
 
+    loadedBeforeInit = bannedDomainsLoaded();
     await initBannedDomains();
 });
 
 describe("initBannedDomains", () => {
+    // /api/checkBanned refuses to give a cacheable verdict until then
+    it("reports the list loaded only once it has", () => {
+        expect(loadedBeforeInit).toBe(false);
+        expect(bannedDomainsLoaded()).toBe(true);
+    });
+
     it("skips comments and blank lines", () => {
         const domains = getBannedDomains();
         expect(domains).not.toContain("# a comment line");

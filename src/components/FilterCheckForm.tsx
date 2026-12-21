@@ -1,6 +1,6 @@
 import { Show } from "solid-js";
 
-import { IconLoaderDots } from "~/components/icons";
+import OrbitalLoader from "~/components/OrbitalLoader";
 import Field from "~/components/schematic/Field";
 
 import * as s from "~/styles/FilterCheckPage.css";
@@ -56,7 +56,7 @@ export default function FilterCheckForm(props: {
                 disabled={props.loading || !props.hasFilters}
             >
                 <Show when={props.loading} fallback="Check this site">
-                    <IconLoaderDots size={14} class={s.spinner} /> Checking…
+                    <OrbitalLoader size={14} /> Checking…
                 </Show>
             </button>
         </form>

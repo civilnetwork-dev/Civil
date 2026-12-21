@@ -159,10 +159,11 @@ function dividerPositionStyle(side: ChiiDockSide): Record<string, string> {
     return { right: "0", top: "0", bottom: "0", width: "4px" };
 }
 
+// Toolbar on top, the devtools frame filling the rest.
 const CONTENT_BASE = {
     position: "absolute",
-    display: "flex",
-    "flex-direction": "column",
+    display: "grid",
+    "grid-template-rows": "auto minmax(0, 1fr)",
 } as const;
 
 function contentInsetStyle(side: ChiiDockSide): Record<string, string> {

@@ -1,5 +1,6 @@
 export { auth } from "./auth";
 export {
+    bannedDomainsLoaded,
     getBannedDomains,
     initBannedDomains,
     matchBannedDomain,

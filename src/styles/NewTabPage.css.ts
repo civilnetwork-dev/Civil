@@ -1,181 +1,242 @@
-import { globalStyle, style } from "@vanilla-extract/css";
+import { globalStyle, keyframes, style } from "@vanilla-extract/css";
 
-import { blend, elevation, KEY_COBALT, LIFT, RISE } from "./material.css";
-import { FONT_SANS } from "./schematic.css";
+import {
+    alpha,
+    ARRIVE,
+    blend,
+    DATA,
+    DUR,
+    EASE,
+    KEY_SECONDARY,
+    PANEL,
+    PANEL_HEAD,
+    SEAM,
+    SURFACE,
+} from "./material.css";
 import { vars } from "./theme.css";
 
-/**
- * The start page. Header and footer take their own height; everything else
- * centres in what is left, with paddings small enough that a 768px laptop
- * inside the browser chrome shows the whole page without scrolling.
- *
- * It stands on the same drifting ground as every page. What it adds is the
- * cast: a cobalt globe specimen that catches the light now and then, and one
- * mineral per destination below the search well.
- */
+const WIDE = "screen and (min-width: 1180px)";
+const PHONE = "screen and (max-width: 720px)";
 
-// Inside the app shell, which lays the ground and carries the wordmark and the
-// links to Filter check and Settings.
+/**
+ * New Tab: a centred working column (heading, search, bookmarks) and, on a
+ * wide screen, the Connection panel beside it. The Kluane ridge runs along
+ * the foot as one line.
+ */
 export const page = style({
+    position: "relative",
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr)",
+    gridTemplateRows: "1fr auto",
+    alignItems: "start",
+    gap: "24px",
     minHeight: "100svh",
-    display: "flex",
-    flexDirection: "column",
-    padding: "24px 40px 18px",
-    color: vars.color.firn,
-    fontFamily: FONT_SANS,
+    padding: "clamp(48px, 14vh, 140px) clamp(20px, 4vw, 48px) 0",
+    overflow: "hidden",
     "@media": {
-        "(max-width: 720px)": { minHeight: 0, padding: "20px 16px 16px" },
+        [WIDE]: {
+            gridTemplateColumns: "minmax(0, 1fr) 280px",
+            columnGap: "40px",
+        },
+        [PHONE]: { paddingTop: "36px" },
     },
 });
 
 export const content = style({
-    flex: 1,
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "center",
-    alignItems: "center",
+    display: "grid",
+    gap: "28px",
     width: "100%",
-    maxWidth: "720px",
-    margin: "0 auto",
-    padding: "24px 0",
-});
-
-export const welcome = style({ textAlign: "center", animation: RISE });
-
-// Icefield's one hero moment: the emblem stands in glacial light, a cobalt
-// sky with a trace of autumn tundra under it. Two static gradients, painted
-// once; no blur, so a Chromebook pays nothing per frame.
-export const emblem = style({
-    position: "relative",
-    isolation: "isolate",
-    display: "flex",
-    justifyContent: "center",
-    marginBottom: "28px",
-    "@media": { "(max-width: 600px)": { marginBottom: "20px" } },
-    selectors: {
-        "&::before": {
-            content: '""',
-            position: "absolute",
-            inset: "-90px -220px -70px",
-            zIndex: -1,
-            pointerEvents: "none",
-            backgroundImage: [
-                `radial-gradient(closest-side at 50% 42%, color-mix(in srgb, ${vars.color.cobalt} 30%, transparent), transparent)`,
-                `radial-gradient(closest-side at 62% 78%, color-mix(in srgb, ${vars.color.sandstone} 9%, transparent), transparent)`,
-            ].join(", "),
-        },
-    },
-});
-
-// Raised lettering, lit from the same side as every slab.
-// Display scale from the reference sites (Stripe, Lovable): large, light and
-// tight, so the line lands before anything else on the page.
-export const heading = style({
-    fontSize: "52px",
-    lineHeight: 1.08,
-    fontWeight: 380,
-    letterSpacing: "-0.04em",
-    textWrap: "balance",
-    textShadow: `0 1px 0 ${vars.color.basalt}, 0 4px 12px color-mix(in srgb, black 40%, transparent)`,
-    "@media": { "(max-width: 600px)": { fontSize: "34px" } },
-});
-
-export const description = style({
-    marginTop: "12px",
-    fontSize: "16px",
-    lineHeight: 1.6,
-    color: vars.color.snowmelt,
-    textWrap: "balance",
+    maxWidth: "640px",
+    justifySelf: "center",
     "@media": {
-        "(max-width: 600px)": {
-            fontSize: "14px",
-            maxWidth: "32ch",
-            marginLeft: "auto",
-            marginRight: "auto",
-        },
+        [WIDE]: { justifySelf: "end", marginRight: "max(0px, 6vw - 40px)" },
     },
 });
 
-export const searchSeat = style({
-    width: "100%",
-    maxWidth: "600px",
-    marginTop: "30px",
-    animation: RISE,
-    animationDelay: "80ms",
-    "@media": { "(max-width: 600px)": { marginTop: "24px" } },
+globalStyle(`${content} > *`, { animation: ARRIVE });
+globalStyle(`${content} > :nth-child(2)`, { animationDelay: "50ms" });
+globalStyle(`${content} > :nth-child(3)`, { animationDelay: "100ms" });
+
+export const heading = style({
+    margin: 0,
+    fontSize: "clamp(32px, 4.2vw, 48px)",
+    fontWeight: 600,
+    lineHeight: 1.05,
+    letterSpacing: "-0.03em",
+    textWrap: "balance",
+    color: vars.color.firn,
 });
+
+export const searchSeat = style({ width: "100%" });
 
 export const openBrowser = style(
-    blend(KEY_COBALT, {
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "10px",
-        marginTop: "30px",
-        padding: "14px 20px",
-        borderRadius: "12px",
+    blend(KEY_SECONDARY, {
+        justifySelf: "start",
+        minHeight: "40px",
         textDecoration: "none",
     }),
 );
 
-export const shortcuts = style({
+/* Bookmarks panel */
+
+export const panel = style(blend(PANEL, { overflow: "hidden" }));
+
+export const panelHead = style({
     display: "grid",
-    gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+    gridTemplateColumns: "minmax(0, 1fr) auto",
+    alignItems: "baseline",
     gap: "12px",
-    width: "100%",
-    marginTop: "40px",
-    animation: RISE,
-    animationDelay: "160ms",
-    "@media": {
-        "(max-width: 600px)": {
-            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-            gap: "8px",
-            maxWidth: "380px",
-            marginTop: "28px",
-        },
-    },
+    padding: "12px 14px",
+    borderBottom: SEAM,
 });
 
-// The destination's contents rise a little on hover while its specimen tilts
-// toward the reader, and the label brightens. The link itself stays put: it
-// is the hover target, and a target that moves can slide off the pointer.
-export const shortcut = style({
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    padding: "14px 8px 16px",
-    borderRadius: "16px",
+export const panelTitle = style({ ...PANEL_HEAD, margin: 0 });
+
+export const panelLink = style({
+    fontSize: "12.5px",
     color: vars.color.snowmelt,
     textDecoration: "none",
-    textAlign: "center",
-    transition: LIFT,
-    "@media": { "(max-width: 600px)": { padding: "12px 6px" } },
+    borderRadius: "2px",
+    transition: `color ${DUR.instant} ${EASE.out}`,
     selectors: {
-        "&:hover, &:focus-visible": { color: vars.color.firn },
+        "&:hover": { color: vars.color.firn, textDecoration: "underline" },
     },
 });
 
-globalStyle(`.${shortcut} > *`, {
-    translate: `0 ${elevation}`,
-    transition: LIFT,
+export const list = style({ listStyle: "none", margin: 0, padding: 0 });
+
+export const item = style({
+    display: "grid",
+    gridTemplateColumns: "16px minmax(0, 1fr) auto",
+    alignItems: "center",
+    gap: "12px",
+    minHeight: "40px",
+    padding: "0 14px",
+    borderBottom: SEAM,
+    color: vars.color.firn,
+    fontSize: "13px",
+    textDecoration: "none",
+    transition: `background-color ${DUR.instant} ${EASE.out}`,
+    selectors: {
+        "li:last-child > &": { borderBottomColor: "transparent" },
+        "&:hover": { backgroundColor: SURFACE.raised },
+        "&:focus-visible": { outlineOffset: "-2px" },
+    },
+    "@media": { [PHONE]: { minHeight: "48px" } },
 });
-globalStyle(`.${shortcut}:is(:hover, :focus-visible) > *`, {
-    vars: { [elevation]: "-2px" },
-});
 
-export const shortcutMark = style({ marginBottom: "14px" });
-
-export const shortcutTitle = style({ fontSize: "14px", fontWeight: 500 });
-
-export const shortcutDescription = style({
-    marginTop: "4px",
-    fontSize: "11px",
-    lineHeight: 1.5,
+export const itemIcon = style({
+    width: "16px",
+    height: "16px",
+    borderRadius: "2px",
     color: vars.color.ash,
 });
 
+export const itemTitle = style({
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+});
+
+export const itemHost = style({
+    ...DATA,
+    color: vars.color.ash,
+    "@media": { [PHONE]: { display: "none" } },
+});
+
+export const empty = style({
+    margin: 0,
+    padding: "16px 14px",
+    fontSize: "13px",
+    color: vars.color.ash,
+});
+
+/* Connection panel */
+
+export const status = style(
+    blend(PANEL, {
+        display: "none",
+        gap: "14px",
+        padding: "14px",
+        animation: ARRIVE,
+        animationDelay: "150ms",
+        "@media": {
+            [WIDE]: { display: "grid", alignSelf: "start", marginTop: "10px" },
+        },
+    }),
+);
+
+export const facts = style({ display: "grid", margin: 0 });
+
+export const fact = style({
+    display: "grid",
+    gridTemplateColumns: "64px minmax(0, 1fr)",
+    gap: "10px",
+    padding: "8px 0",
+    borderTop: SEAM,
+    fontSize: "12.5px",
+});
+
+globalStyle(`${fact} > dt`, { color: vars.color.ash });
+globalStyle(`${fact} > dd`, {
+    ...DATA,
+    margin: 0,
+    color: vars.color.firn,
+    overflowWrap: "anywhere",
+});
+globalStyle(`${fact} > dd[data-found]`, { color: vars.color.calcite });
+
+export const statusLink = style(
+    blend(KEY_SECONDARY, {
+        justifySelf: "start",
+        minHeight: "30px",
+        fontSize: "12.5px",
+        textDecoration: "none",
+    }),
+);
+
+/* Ridge */
+
+const drawRidge = keyframes({
+    from: { strokeDashoffset: 1 },
+});
+
+const rise = keyframes({
+    from: { opacity: 0, transform: "translate3d(0, 6px, 0)" },
+});
+
+export const ridge = style({
+    gridColumn: "1 / -1",
+    alignSelf: "end",
+    display: "block",
+    width: "calc(100% + 2 * clamp(20px, 4vw, 48px))",
+    height: "clamp(64px, 12vh, 120px)",
+    margin: "0 calc(-1 * clamp(20px, 4vw, 48px))",
+    overflow: "visible",
+    pointerEvents: "none",
+});
+
+export const ridgeLine = style({
+    fill: "none",
+    stroke: alpha(vars.color.snowmelt, 34),
+    strokeWidth: 1.25,
+    strokeLinejoin: "round",
+    vectorEffect: "non-scaling-stroke",
+    strokeDasharray: 1,
+    animation: `${drawRidge} ${DUR.draw} ${EASE.out} 200ms backwards`,
+});
+
+export const moon = style({
+    fill: vars.color.calcite,
+    animation: `${rise} 600ms ${EASE.out} 900ms backwards`,
+});
+
 export const footer = style({
-    textAlign: "center",
-    fontSize: "11px",
-    lineHeight: 1.6,
+    gridColumn: "1 / -1",
+    margin: "0 calc(-1 * clamp(20px, 4vw, 48px))",
+    padding: "10px clamp(20px, 4vw, 48px) 14px",
+    borderTop: SEAM,
+    backgroundColor: SURFACE.panel,
+    fontSize: "12px",
     color: vars.color.ash,
 });

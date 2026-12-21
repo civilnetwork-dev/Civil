@@ -61,7 +61,9 @@ export default function TitleBlock(props: {
                         </Show>
                     </div>
                 </div>
-                {props.actions}
+                <Show when={props.actions}>
+                    <div class={s.titleBlockActions}>{props.actions}</div>
+                </Show>
             </div>
         </header>
     );

@@ -1,76 +1,86 @@
-import { keyframes, style } from "@vanilla-extract/css";
+import { style } from "@vanilla-extract/css";
 
 import {
+    alpha,
     blend,
-    KEY_COBALT,
-    KEY_STONE,
-    KEYCAP,
-    PLATE,
-    WELL,
+    DATA,
+    DUR,
+    EASE,
+    FIELD,
+    KEY_ICON,
+    KEY_QUIET,
+    KEY_SECONDARY,
+    MENU_IN,
+    RADIUS,
+    SEAM,
+    SHADOW,
+    statusDot,
+    SURFACE,
+    FLOW,
 } from "./material.css";
 import { FONT_SANS } from "./schematic.css";
 import { vars } from "./theme.css";
 
-/**
- * The vendor toasts (GoGuardian manifest, iboss gateway): a slab that rises
- * into the corner, with its fields carved into it and stone keys to answer.
- */
-
-const groove = {
+const ruleLine = {
     content: '""',
-    flex: 1,
-    height: 0,
-    borderTop: `1px solid color-mix(in srgb, ${vars.color.basalt} 60%, transparent)`,
-    boxShadow: `0 1px 0 color-mix(in srgb, ${vars.color.firn} 6%, transparent)`,
+    height: "1px",
+    backgroundColor: SURFACE.seam,
 } as const;
 
-const slideUp = keyframes({
-    from: { opacity: 0, transform: "translateY(24px)" },
-    to: { opacity: 1, transform: "translateY(0)" },
+export const toast = style({
+    position: "fixed",
+    bottom: "24px",
+    right: "24px",
+    zIndex: 9999,
+    width: "360px",
+    maxWidth: "calc(100vw - 48px)",
+    padding: "16px",
+    display: "grid",
+    gap: "12px",
+    backgroundColor: SURFACE.raised,
+    border: `1px solid ${SURFACE.seamStrong}`,
+    borderRadius: RADIUS.panel,
+    boxShadow: SHADOW.float,
+    animation: MENU_IN,
+    fontFamily: FONT_SANS,
 });
 
-export const toast = style(
-    blend(PLATE, {
-        position: "fixed",
-        bottom: "24px",
-        right: "24px",
-        zIndex: 9999,
-        width: "360px",
-        maxWidth: "calc(100vw - 48px)",
-        borderRadius: "16px",
-        padding: "20px",
-        display: "flex",
-        flexDirection: "column",
-        gap: "12px",
-        animation: `${slideUp} 0.36s cubic-bezier(0.22, 1, 0.36, 1) both`,
-        animationDuration: "0.36s",
-        fontFamily: FONT_SANS,
-    }),
-);
-
 export const header = style({
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) auto",
+    alignItems: "start",
     gap: "8px",
 });
 
 export const titleGroup = style({
-    display: "flex",
-    flexDirection: "column",
+    display: "grid",
     gap: "2px",
+    minWidth: 0,
+    position: "relative",
+    selectors: {
+        "&::before": {
+            ...statusDot(vars.color.cobalt),
+            content: '""',
+            position: "absolute",
+            top: "6px",
+            left: 0,
+        },
+    },
 });
 
 export const title = style({
     margin: 0,
-    fontSize: "14px",
+    paddingLeft: "14px",
+    fontSize: "13px",
     fontWeight: 600,
-    color: vars.color.cobalt,
+    color: vars.color.firn,
 });
 
 export const districtName = style({
-    fontSize: "12px",
-    color: vars.color.snowmelt,
+    ...DATA,
+    paddingLeft: "14px",
+    fontSize: "11.5px",
+    color: vars.color.ash,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
@@ -78,115 +88,84 @@ export const districtName = style({
 });
 
 export const dismissBtn = style(
-    blend(KEYCAP, {
-        display: "grid",
-        placeItems: "center",
-        border: "none",
-        cursor: "pointer",
-        color: vars.color.ash,
-        padding: "4px",
-        borderRadius: "7px",
+    blend(KEY_ICON, {
+        width: "28px",
+        height: "28px",
         fontSize: "16px",
-        lineHeight: 1,
-        flexShrink: 0,
         selectors: {
-            "&:hover": { color: vars.color.firn },
-        },
-    }),
-);
-
-export const description = style({
-    fontSize: "12px",
-    color: vars.color.snowmelt,
-    lineHeight: 1.5,
-    margin: 0,
-});
-
-export const dropZone = style(
-    blend(WELL, {
-        border: `1.5px dashed ${vars.color.talus}`,
-        borderRadius: "10px",
-        padding: "12px",
-        textAlign: "center",
-        fontSize: "12px",
-        color: vars.color.ash,
-        cursor: "pointer",
-        transition: "border-color 0.15s, background 0.15s, box-shadow 0.15s",
-        transitionDuration: "0.15s",
-        selectors: {
-            "&[data-active='true']": {
-                borderColor: vars.color.cobalt,
-                backgroundColor: `color-mix(in srgb, ${vars.color.cobalt} 10%, ${vars.color.basalt})`,
-                color: vars.color.cobalt,
+            "&:focus-visible": {
+                outline: `2px solid ${vars.color.cobalt}`,
+                outlineOffset: "1px",
             },
         },
     }),
 );
 
+export const description = style({
+    fontSize: "12.5px",
+    color: vars.color.snowmelt,
+    lineHeight: 1.5,
+    margin: 0,
+});
+
+export const dropZone = style({
+    border: `1px dashed ${SURFACE.seamStrong}`,
+    borderRadius: RADIUS.control,
+    padding: "14px 12px",
+    textAlign: "center",
+    ...DATA,
+    fontSize: "12px",
+    color: vars.color.snowmelt,
+    cursor: "pointer",
+    transition: `border-color ${DUR.instant} ${EASE.out}, background-color ${DUR.instant} ${EASE.out}, color ${DUR.instant} ${EASE.out}`,
+    selectors: {
+        "&:hover": { borderColor: vars.color.ash },
+        "&[data-active='true']": {
+            borderColor: vars.color.cobalt,
+            backgroundColor: alpha(vars.color.cobalt, 12),
+            color: vars.color.firn,
+        },
+    },
+});
+
+// Seam, "or", seam: the pseudo-element seams take the outer tracks.
 export const orDivider = style({
-    display: "flex",
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
     alignItems: "center",
     gap: "8px",
-    fontSize: "11px",
+    fontSize: "12px",
     color: vars.color.ash,
-    "::before": groove,
-    "::after": groove,
+    "::before": ruleLine,
+    "::after": ruleLine,
 });
 
 export const textarea = style(
-    blend(WELL, {
+    blend(FIELD, {
+        ...DATA,
         width: "100%",
         minHeight: "72px",
-        border: "none",
-        borderRadius: "9px",
-        color: vars.color.firn,
-        fontSize: "11px",
-        fontFamily: '"JetBrains Mono", ui-monospace, monospace',
         padding: "8px 10px",
         boxSizing: "border-box",
-        outline: "none",
-        "::placeholder": {
-            color: vars.color.ash,
-        },
+        resize: "vertical",
+        fontSize: "12px",
     }),
 );
 
 export const actions = style({
-    display: "flex",
+    ...FLOW,
     gap: "8px",
-    justifyContent: "flex-end",
+    justifyContent: "end",
+    paddingTop: "12px",
+    borderTop: SEAM,
 });
 
-export const cancelBtn = style(
-    blend(KEY_STONE, {
-        padding: "7px 14px",
-        borderRadius: "9px",
-        fontSize: "13px",
-        fontWeight: 500,
-        cursor: "pointer",
-        border: "none",
-        color: vars.color.snowmelt,
-        selectors: {
-            "&:hover": { color: vars.color.firn },
-        },
-    }),
-);
+export const cancelBtn = style(blend(KEY_QUIET));
 
-export const submitBtn = style(
-    blend(KEY_COBALT, {
-        padding: "7px 16px",
-        borderRadius: "9px",
-        fontSize: "13px",
-        cursor: "pointer",
-        border: "none",
-        selectors: {
-            "&:disabled": { opacity: 0.5, cursor: "not-allowed" },
-        },
-    }),
-);
+export const submitBtn = style(blend(KEY_SECONDARY));
 
 export const errorText = style({
-    fontSize: "11px",
+    fontSize: "12px",
     color: vars.color.wine,
     margin: 0,
 });

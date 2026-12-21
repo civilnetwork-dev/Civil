@@ -11,7 +11,8 @@ import {
     Show,
 } from "solid-js";
 
-import { IconCheck, IconLoaderDots, IconSearch } from "~/components/icons";
+import { IconCheck, IconSearch } from "~/components/icons";
+import OrbitalLoader from "~/components/OrbitalLoader";
 import Anno from "~/components/schematic/Anno";
 import Rule from "~/components/schematic/Rule";
 import Sheet from "~/components/schematic/Sheet";
@@ -534,7 +535,7 @@ function TitleActions(props: { rescanning: boolean; onRescan: () => void }) {
                 disabled={props.rescanning}
             >
                 <Show when={props.rescanning} fallback="Scan again">
-                    <IconLoaderDots size={13} class={s.spinner} /> Scanning…
+                    <OrbitalLoader size={13} /> Scanning…
                 </Show>
             </button>
         </div>

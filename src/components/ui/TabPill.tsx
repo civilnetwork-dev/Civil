@@ -3,7 +3,8 @@
 
 import { onSettled, Show } from "solid-js";
 
-import { IconClose, IconSpinner, IconWorld } from "~/components/icons";
+import { IconClose, IconWorld } from "~/components/icons";
+import OrbitalLoader from "~/components/OrbitalLoader";
 import { tabManager } from "~/lib/TabManager";
 import { registerTabDraggable, registerTabDropTarget } from "~/lib/useTabDrag";
 import type { Tab } from "~/types";
@@ -35,7 +36,7 @@ function TabIcon(props: { tab: Tab; active: boolean }) {
                         when={props.tab.isLoading}
                         fallback={<IconWorld size={13} />}
                     >
-                        <IconSpinner size={13} class={s.spin} />
+                        <OrbitalLoader size={14} />
                     </Show>
                 </span>
             </Show>

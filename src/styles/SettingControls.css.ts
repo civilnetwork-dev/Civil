@@ -5,55 +5,50 @@ import {
     blend,
     DUR,
     EASE,
-    KEY_STONE,
-    LIFT,
-    PLATE,
-    ROW_UP,
-    SPRING_OPEN,
-    TABLET,
-    UNSPOOL_ROW,
-    WELL,
-    WIND_LINE,
+    FIELD,
+    KEY_SECONDARY,
+    MENU,
+    MENU_ITEM,
+    RADIUS,
+    SEAM,
+    SURFACE,
 } from "./material.css";
 import { ANNO, FONT_MONO, FONT_SANS, toggle } from "./schematic.css";
 import { vars } from "./theme.css";
 
 /**
- * One setting per row: what it is and what it does on the left, the control
- * on the right. Rows are separated by grooves, the same carved line as a rule,
- * so a section reads as one bed of stone with its settings engraved into it.
- * Below 600px the control drops under its text rather than squeezing it.
+ * Shared setting rows for Settings and Setup: label and description left,
+ * control right, rows split by seams. Selects are `FIELD` wells whose picker
+ * is a `MENU`; browsers without `base-select` keep the native list.
  */
 export const row = style({
-    display: "flex",
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) auto",
     alignItems: "center",
-    justifyContent: "space-between",
     gap: "12px 28px",
-    padding: "16px 0",
-    selectors: {
-        // After anything else in the bed: another row, a readout, a list.
-        "* + &": {
-            borderTop: `1px solid ${alpha(vars.color.basalt, 55)}`,
-            boxShadow: `inset 0 1px 0 ${alpha(vars.color.firn, 5)}`,
-        },
-    },
+    padding: "14px 0",
+    selectors: { "* + &": { borderTop: SEAM } },
     "@media": {
         "(max-width: 600px)": {
-            flexDirection: "column",
+            gridTemplateColumns: "minmax(0, 1fr)",
             alignItems: "stretch",
+            selectors: {
+                [`&:has(${toggle})`]: {
+                    gridTemplateColumns: "minmax(0, 1fr) auto",
+                    alignItems: "center",
+                    gap: "18px",
+                },
+            },
         },
     },
 });
 
-export const rowText = style({
-    flex: "1 1 auto",
-    minWidth: 0,
-});
+export const rowText = style({ minWidth: 0 });
 
 export const rowLabel = style({
     display: "block",
-    fontSize: "14px",
-    fontWeight: 500,
+    fontSize: "13px",
+    fontWeight: 560,
     lineHeight: 1.4,
     color: vars.color.firn,
 });
@@ -62,13 +57,11 @@ export const rowHint = style({
     ...ANNO,
     display: "block",
     maxWidth: "62ch",
-    marginTop: "4px",
-    fontWeight: 400,
+    fontSize: "12.5px",
+    marginTop: "2px",
     lineHeight: 1.5,
 });
 
-// A choice's traits: names in a column of their own, each value beside its
-// name and wrapping under itself.
 export const traits = style({
     display: "grid",
     gridTemplateColumns: "max-content minmax(0, 1fr)",
@@ -78,17 +71,19 @@ export const traits = style({
 
 export const trait = style({ display: "contents" });
 
-export const traitName = style({ fontWeight: 500 });
+export const traitName = style({ fontWeight: 560, color: vars.color.firn });
 
 export const rowControl = style({
-    flexShrink: 0,
-    display: "flex",
-    flexWrap: "wrap",
+    display: "grid",
+    gridAutoFlow: "column",
     alignItems: "center",
-    justifyContent: "flex-end",
-    gap: "10px",
+    justifyContent: "end",
+    gap: "8px",
     "@media": {
-        "(max-width: 600px)": { justifyContent: "flex-start" },
+        "(max-width: 600px)": {
+            gridAutoFlow: "row",
+            justifyContent: "stretch",
+        },
     },
 });
 
@@ -99,39 +94,39 @@ export const rowError = style({
     color: vars.color.wine,
 });
 
-/** Dimmed, still readable: a setting that has no effect right now. */
-export const rowOff = style({ opacity: 0.55 });
+export const rowOff = style({ opacity: 0.52 });
 
-// A switch's name is plain text, so only the switch takes clicks. Its
-// transparent input reaches past the 34 by 18 channel to a 44 by 40 target.
+// Transparent hit area reaching past the 34x18 switch to 40x40px.
 export const switchHit = style({
     selectors: {
         [`${toggle} &`]: {
             top: "-11px",
-            left: "-5px",
-            width: "calc(100% + 10px)",
+            left: "-3px",
+            width: "calc(100% + 6px)",
             height: "calc(100% + 22px)",
         },
     },
 });
 
-// A select is a carved well like any field. The well carries focus; the
-// native control inside draws no ring of its own.
 export const well = style(
-    blend(WELL, {
+    blend(FIELD, {
         position: "relative",
-        display: "inline-flex",
+        display: "inline-grid",
         alignItems: "center",
-        minWidth: "230px",
-        borderRadius: "12px",
-        "@media": { "(max-width: 600px)": { width: "100%" } },
+        minWidth: 0,
+        padding: 0,
+        "@media": {
+            "(max-width: 600px)": { width: "100%" },
+            "(min-width: 601px)": { minWidth: "220px" },
+        },
     }),
 );
 
 const CONTROL = {
     width: "100%",
     minWidth: 0,
-    padding: "10px 14px",
+    minHeight: "32px",
+    padding: "0 12px",
     background: "none",
     border: "none",
     outline: "none",
@@ -140,7 +135,7 @@ const CONTROL = {
     fontSize: "13px",
     color: vars.color.firn,
     caretColor: vars.color.cobalt,
-    "::placeholder": { color: vars.color.ash },
+    "::placeholder": { color: vars.color.ash, opacity: 1 },
     selectors: {
         "&:focus-visible": { outline: "none" },
         "&:disabled": { cursor: "not-allowed" },
@@ -151,186 +146,129 @@ export const control = style(CONTROL);
 
 // csstype doesn't list base-select yet.
 const BASE_SELECT = "base-select" as unknown as "auto";
+const CUSTOM_SELECT = "(appearance: base-select)";
 
 export const selectControl = style({
     ...CONTROL,
-    // A customizable select where the browser has one (Chromium 135+,
-    // Safari 27+), so the rules below draw its open list. Firefox keeps
-    // `none`: the chevron stays ours and the list stays its own dark one.
+    // A base-select select is a flex box with `align-items: normal`, which
+    // pinned the chosen option's text to the top of the field.
+    display: "grid",
+    alignItems: "center",
     appearance: ["none", BASE_SELECT],
-    paddingRight: "36px",
+    paddingRight: "34px",
     cursor: "pointer",
 });
 
-// Icefield's unspool (material.css.ts): the line winds round the well, then
-// springs into the list. Only where the browser draws the list itself and can
-// spring it to its content size; elsewhere (Firefox) the list opens at once.
-const SPRINGS =
-    "(appearance: base-select) and (interpolate-size: allow-keywords)";
-
-// The open list is a plate like the context menu: 6px inset rows that rise
-// under the pointer or keyboard, and a cobalt check on the gutter beside the
-// chosen one.
 globalStyle(`${selectControl}::picker(select)`, {
-    ...PLATE,
+    ...MENU,
     appearance: BASE_SELECT,
-    // Clear at rest; it carries the line while the list springs open. The
-    // plate's light starts at the outer edge, so the rim shows no seam.
-    border: "2px solid transparent",
-    backgroundOrigin: "border-box",
-    // The well's corner, so the line keeps its shape as it springs.
-    borderRadius: "12px",
-    padding: "4px",
-    marginBlock: "6px",
+    marginBlock: "4px",
     color: vars.color.firn,
-    "@supports": {
-        [SPRINGS]: {
-            interpolateSize: "allow-keywords",
-            animation: SPRING_OPEN,
-        },
-    },
 });
 
-// While the list is open the line is the only cobalt on the well: the focus
-// rim waits until the list closes.
-globalStyle(`${well}:has(${selectControl}:open)`, {
-    boxShadow: WELL.boxShadow,
-});
+// `globalStyle` takes no `selectors`; the hover state is its own rule below.
+const { selectors: _itemStates, ...OPTION } = MENU_ITEM;
 
-// The rect the line winds along, a pixel inside the well's edge.
-export const selectLoop = style({
-    position: "absolute",
-    top: "1px",
-    left: "1px",
-    width: "calc(100% - 2px)",
-    height: "calc(100% - 2px)",
-    overflow: "visible",
-    pointerEvents: "none",
-    display: "none",
-    "@supports": {
-        [SPRINGS]: {
-            selectors: {
-                [`${well}:has(${selectControl}:open) &`]: { display: "block" },
-            },
-        },
-    },
-});
-
-export const selectLoopLine = style(WIND_LINE);
-
-const OPTION = `${selectControl} option`;
-
-globalStyle(OPTION, {
-    gap: "10px",
-    padding: "7px 10px",
-    borderRadius: "8px",
+globalStyle(`${selectControl} option`, {
+    ...OPTION,
     cursor: "pointer",
-    transition: LIFT,
-    "@supports": { [SPRINGS]: UNSPOOL_ROW },
+    "@supports": { [CUSTOM_SELECT]: { minHeight: "30px" } },
 });
 
-// The picker is not matched by global.css.ts's `*` reduce-motion rule.
-globalStyle(`${selectControl}::picker(select), ${OPTION}`, {
-    "@media": {
-        "(prefers-reduced-motion: reduce)": { animation: "none" },
-    },
-});
 globalStyle(
-    `[data-motion="reduce"] ${selectControl}::picker(select), [data-motion="reduce"] ${OPTION}`,
-    { animation: "none" },
+    `${selectControl} option:hover, ${selectControl} option:focus-visible`,
+    {
+        backgroundColor: SURFACE.seam,
+        color: vars.color.firn,
+    },
 );
 
-globalStyle(`${OPTION}:hover, ${OPTION}:focus-visible`, ROW_UP);
+globalStyle(`${selectControl} option::checkmark`, { color: vars.color.cobalt });
 
-globalStyle(`${OPTION}::checkmark`, { color: vars.color.cobalt });
-
-// The well draws its own chevron.
 globalStyle(`${selectControl}::picker-icon`, { display: "none" });
+
+// The picker lives in the top layer, outside the global motion reset.
+globalStyle(`${selectControl}::picker(select)`, {
+    "@media": { "(prefers-reduced-motion: reduce)": { animation: "none" } },
+});
+globalStyle(`[data-motion="reduce"] ${selectControl}::picker(select)`, {
+    animation: "none",
+});
+
+// The old open-state loop drawing is retired; the elements stay inert.
+const INERT = { display: "none" } as const;
+export const selectLoop = style(INERT);
+export const selectLoopCobalt = style(INERT);
+export const selectLoopCalcite = style(INERT);
 
 export const selectMark = style({
     position: "absolute",
-    right: "12px",
+    right: "10px",
     color: vars.color.ash,
     pointerEvents: "none",
-    transition: `color ${DUR.base} ${EASE.standard}`,
-    selectors: { [`${well}:focus-within &`]: { color: vars.color.cobalt } },
+    transition: `color ${DUR.quick} ${EASE.out}, transform ${DUR.quick} ${EASE.out}`,
+    selectors: {
+        [`${well}:focus-within &`]: { color: vars.color.cobalt },
+        [`${well}:has(${selectControl}:open) &`]: {
+            color: vars.color.cobalt,
+            transform: "rotate(180deg)",
+        },
+    },
 });
 
 export const key = style(
-    blend(KEY_STONE, {
-        fontFamily: FONT_SANS,
-        fontSize: "13px",
-        fontWeight: 500,
-        color: vars.color.firn,
-        border: "none",
-        borderRadius: "9px",
-        padding: "8px 14px",
-        cursor: "pointer",
-        whiteSpace: "nowrap",
-    }),
+    blend(KEY_SECONDARY, { fontFamily: FONT_SANS, minHeight: "32px" }),
 );
 
 export const hostForm = style({
-    display: "flex",
-    flexWrap: "wrap",
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr)",
+    gridAutoColumns: "auto",
+    gridAutoFlow: "column",
     alignItems: "center",
-    gap: "10px",
+    gap: "8px",
     marginTop: "12px",
 });
 
-/** Several lines of text: pasted settings. */
 export const area = style(
-    blend(WELL, {
+    blend(FIELD, {
         display: "block",
         width: "100%",
         minHeight: "120px",
-        padding: "10px 14px",
-        border: "none",
-        borderRadius: "12px",
+        padding: "10px 12px",
         fontFamily: FONT_MONO,
-        fontSize: "12px",
+        fontVariationSettings: '"MONO" 1, "CASL" 0',
+        fontSize: "12.5px",
         lineHeight: 1.5,
-        color: vars.color.firn,
-        caretColor: vars.color.cobalt,
         outline: "none",
+        resize: "vertical",
     }),
 );
 
-// The note left when history storage ran out: a tablet strip with a calcite
-// glyph (the warned verdict), always with the sentence beside it.
-export const notice = style(
-    blend(TABLET, {
-        display: "flex",
-        alignItems: "flex-start",
-        gap: "12px",
-        padding: "12px 16px",
-        margin: "0 0 20px",
-        borderRadius: "14px",
-    }),
-);
+export const notice = style({
+    display: "grid",
+    gridTemplateColumns: "auto minmax(0, 1fr) auto",
+    alignItems: "start",
+    gap: "12px",
+    padding: "12px 14px",
+    margin: "0 0 20px",
+    backgroundColor: alpha(vars.color.calcite, 8),
+    border: `1px solid ${alpha(vars.color.calcite, 45)}`,
+    borderRadius: RADIUS.panel,
+});
 
 export const noticeMark = style({
-    flexShrink: 0,
     marginTop: "2px",
     color: vars.color.calcite,
 });
 
 export const noticeText = style({
-    flex: 1,
     margin: 0,
     fontSize: "13px",
     lineHeight: 1.5,
-    color: vars.color.snowmelt,
+    color: vars.color.firn,
 });
 
 export const noticeDismiss = style(
-    blend(KEY_STONE, {
-        ...ANNO,
-        flexShrink: 0,
-        border: "none",
-        borderRadius: "8px",
-        padding: "5px 10px",
-        color: vars.color.firn,
-        cursor: "pointer",
-    }),
+    blend(KEY_SECONDARY, { ...ANNO, minHeight: "28px", padding: "0 10px" }),
 );

@@ -366,7 +366,7 @@ function OmniboxField(props: {
                 value={props.omni.display()}
                 placeholder={
                     props.bar.isNewtab || props.omni.editing()
-                        ? "Search or enter address"
+                        ? "Search or URL"
                         : ""
                 }
                 onFocus={e => props.handlers.onFocus(e)}

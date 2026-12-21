@@ -1,138 +1,96 @@
 import { style, styleVariants } from "@vanilla-extract/css";
 
-import { blend, edge, LIT, SHADE, WELL } from "./material.css";
-import { ANNO, FONT_MONO, RULE } from "./schematic.css";
+import { alpha, blend, DATA, FIELD, PANEL, SEAM, FLOW } from "./material.css";
+import { ANNO } from "./schematic.css";
 import { vars } from "./theme.css";
 
-const WINE_FACE = `color-mix(in oklab, ${vars.color.wine} 14%, ${vars.color.scree})`;
-
-/**
- * The tally and the roll.
- *
- * Two things sit on this page and they answer different questions: "where do I
- * stand" and "what is on the list". The tally is a small, dense block at the
- * top; the roll below it is a printed index: thousands of hostnames, set in
- * columns rather than one per row, because a single-column list of 500 domains
- * is a kilometre of scrolling that tells you nothing a column set does not.
- */
-
-/* -------------------------------------------------------------------- */
-/* Status                                                                */
-/* -------------------------------------------------------------------- */
+/* Status */
 
 export const statusBlock = style({
     margin: "20px 0 0",
-    padding: "18px 0 0",
-    borderTop: RULE.major,
 });
 
-// A ban is a slab of wine-stained stone, its sediment banded in wine.
-export const banned = style({
-    display: "grid",
-    gridTemplateColumns: "auto 1fr",
-    alignItems: "start",
-    gap: "14px",
-    padding: "16px",
-    borderRadius: "14px",
-    backgroundColor: WINE_FACE,
-    backgroundImage: LIT,
-    boxShadow: `${SHADE.lip}, ${edge(
-        4,
-        `color-mix(in oklab, ${vars.color.wine} 40%, ${vars.color.basalt})`,
-        `color-mix(in oklab, ${vars.color.wine} 22%, ${vars.color.basalt})`,
-    )}`,
-});
+/** One wine-edged panel: title, then a seam-divided detail list. */
+export const banned = style(
+    blend(PANEL, {
+        display: "grid",
+        gridTemplateColumns: "auto 1fr",
+        alignItems: "start",
+        gap: "14px",
+        padding: "16px",
+        borderColor: alpha(vars.color.wine, 45),
+    }),
+);
 
 export const bannedIcon = style({
     color: vars.color.wine,
-    flexShrink: 0,
 });
 
 export const bannedInfo = style({
-    display: "flex",
-    flexDirection: "column",
-    gap: "5px",
+    display: "grid",
     minWidth: 0,
 });
 
 export const bannedTitle = style({
+    paddingBottom: "8px",
     fontSize: "14.5px",
     fontWeight: 600,
     color: vars.color.firn,
 });
 
+// Detail rows: label text snowmelt, values (dates, reasons) in mono.
 export const bannedDetail = style({
     ...ANNO,
+    ...DATA,
+    padding: "8px 0",
+    borderTop: SEAM,
     color: vars.color.snowmelt,
 });
 
-/* -------------------------------------------------------------------- */
-/* Controls                                                              */
-/* -------------------------------------------------------------------- */
+/* Controls */
 
+// Label, count field, then the stats pushed to the far end.
 export const controls = style({
-    display: "flex",
-    alignItems: "center",
+    ...FLOW,
+    gridTemplateColumns: "auto auto minmax(0, 1fr)",
     gap: "12px",
-    flexWrap: "wrap",
     margin: "24px 0 0",
     paddingBottom: "8px",
 });
 
 export const controlLabel = style({
     ...ANNO,
-    flexShrink: 0,
     whiteSpace: "nowrap",
 });
 
 export const controlInput = style(
-    blend(WELL, {
-        width: "10ch",
-        padding: "7px 10px",
-        border: "none",
-        borderRadius: "9px",
-        outline: "none",
-        color: vars.color.firn,
-        fontFamily: FONT_MONO,
-        fontSize: "13px",
-        fontVariantNumeric: "tabular-nums",
-        caretColor: vars.color.cobalt,
-    }),
+    blend(FIELD, { ...DATA, width: "10ch", padding: "0 10px" }),
 );
 
 export const stats = style({
     ...ANNO,
-    marginLeft: "auto",
+    ...DATA,
+    justifySelf: "end",
+    textAlign: "right",
     color: vars.color.snowmelt,
 });
 
-/* -------------------------------------------------------------------- */
-/* Roll                                                                  */
-/* -------------------------------------------------------------------- */
+/* Roll */
 
-/**
- * Column count is left to the browser: `column-width` fills the available
- * measure with as many columns as fit, so the same rule serves a phone and a
- * wide monitor without a single breakpoint.
- */
-// The roll is printed into a long carved well.
 export const roll = style(
-    blend(WELL, {
+    blend(PANEL, {
         columnWidth: "220px",
         columnGap: "28px",
         margin: "14px 0 0",
         padding: "16px 18px",
-        borderRadius: "14px",
     }),
 );
 
 export const domain = style({
-    fontFamily: FONT_MONO,
-    fontSize: "11.5px",
+    ...DATA,
+    fontSize: "12px",
     lineHeight: 1.9,
     color: vars.color.snowmelt,
-    // Keeps a hostname from being split across a column boundary, which would
-    // read as two different domains.
     breakInside: "avoid",
     overflowWrap: "anywhere",
 });
@@ -141,34 +99,30 @@ export const sentinel = style({
     height: "1px",
 });
 
+const NOTE_BASE = {
+    ...ANNO,
+    margin: "22px 0 0",
+    color: vars.color.snowmelt,
+} as const;
+
 export const note = styleVariants({
     loading: {
-        ...ANNO,
-        display: "flex",
-        alignItems: "center",
+        ...NOTE_BASE,
+        ...FLOW,
         gap: "9px",
-        margin: "22px 0 0",
-        color: vars.color.snowmelt,
     },
     end: {
-        ...ANNO,
+        ...NOTE_BASE,
+        ...DATA,
         display: "block",
-        margin: "22px 0 0",
         paddingTop: "10px",
-        borderTop: RULE.hair,
-        color: vars.color.snowmelt,
+        borderTop: SEAM,
     },
     error: {
-        ...ANNO,
+        ...NOTE_BASE,
         display: "block",
-        margin: "22px 0 0",
         paddingTop: "10px",
-        borderTop: RULE.hair,
+        borderTop: SEAM,
         color: vars.color.wine,
     },
-});
-
-export const spin = style({
-    color: vars.color.ash,
-    flexShrink: 0,
 });

@@ -1,6 +1,6 @@
 import { style } from "@vanilla-extract/css";
 
-import { blend, KEY_STONE } from "./material.css";
+import { blend, KEY_SECONDARY, cells } from "./material.css";
 import { ANNO } from "./schematic.css";
 import { vars } from "./theme.css";
 
@@ -13,24 +13,12 @@ export const method = style({
 /** Every method by name: the reader has to pick one, so none is the
  *  cobalt "main" key. */
 export const keys = style({
-    display: "flex",
-    flexWrap: "wrap",
+    ...cells("140px"),
     gap: "10px",
     margin: "16px 0 28px",
 });
 
-export const key = style(
-    blend(KEY_STONE, {
-        border: "none",
-        borderRadius: "9px",
-        padding: "8px 14px",
-        font: "inherit",
-        fontSize: "13px",
-        fontWeight: 500,
-        color: vars.color.firn,
-        cursor: "pointer",
-    }),
-);
+export const key = style(blend(KEY_SECONDARY, {}));
 
 export const hint = style({
     ...ANNO,

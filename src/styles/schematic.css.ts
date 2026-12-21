@@ -1,124 +1,123 @@
-import { globalStyle, style } from "@vanilla-extract/css";
+import { globalStyle, keyframes, style } from "@vanilla-extract/css";
 
 import {
-    alpha,
+    ARRIVE,
+    cells,
     blend,
+    CHIP,
+    CHIP_ON,
     DUR,
     EASE,
-    GLINT,
+    FIELD,
+    FLOW,
     hitArea,
-    KEY_STONE,
-    LIT,
-    mix,
-    RISE,
-    SHADE,
-    WELL,
+    KEY_DANGER,
+    KEY_DANGER_ARMED,
+    KEY_SECONDARY,
+    LEAD_FILL,
+    SEAM,
+    SURFACE,
 } from "./material.css";
 import { vars } from "./theme.css";
 
 /**
- * The shared interior-page kit: two type faces, three rule weights, the
- * annotation tier, and the primitives every interior page is built from
- * (Sheet, TitleBlock, Rule, Unfold, Field).
- *
- * Labels are sentence case at their natural size. Nothing here uppercases,
- * tracks out, or decorates; hierarchy comes from size, weight, colour and,
- * since Strata, height: rules are engraved into the ground, fields are carved
- * wells, and a page's content rises out of the ground as it arrives.
+ * Shared interior-page primitives for Icefield Console: type faces, seam
+ * rules, filter chips, fields, switches and the armed destructive key.
  */
 
+/**
+ * Recursive is one variable family whose `MONO` axis turns the sans into a
+ * mono on the same skeleton, so both stacks lead with it. A mono element also
+ * needs `MONO_TYPE` (or the `DATA` recipe) to set the axis; the family alone
+ * draws the sans.
+ */
 export const FONT_SANS =
-    '"IBM Plex Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif';
+    '"Recursive Variable", ui-sans-serif, system-ui, sans-serif';
 
 export const FONT_MONO =
-    '"IBM Plex Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
+    '"Recursive Variable", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
-/* Rules                                                                 */
+export const MONO_TYPE = {
+    fontFamily: FONT_MONO,
+    fontVariationSettings: '"MONO" 1, "CASL" 0',
+    fontVariantNumeric: "tabular-nums",
+} as const;
+
+/* Rules */
 
 export const RULE = {
-    hair: `0.5px solid ${vars.color.scree}`,
+    hair: SEAM,
     major: `1px solid ${vars.color.talus}`,
     accent: `1px solid ${vars.color.cobalt}`,
 } as const;
 
-/* Annotation tier                                                       */
+/* Annotation tier */
 
 export const ANNO = {
     fontFamily: FONT_SANS,
     fontSize: "12px",
-    fontWeight: 500,
-    letterSpacing: "0.02em",
+    fontWeight: 450,
+    letterSpacing: "0.005em",
     fontVariantNumeric: "tabular-nums",
     color: vars.color.snowmelt,
 } as const;
 
 export const anno = style({ ...ANNO });
 
+export const annoMuted = style({ ...ANNO, color: vars.color.ash });
+
+export const emptyState = style({
+    display: "grid",
+    justifyItems: "center",
+    textAlign: "center",
+    textWrap: "balance",
+    gap: "16px",
+    maxWidth: "44ch",
+    margin: "0 auto",
+    padding: "clamp(48px, 11svh, 112px) 16px 40px",
+    lineHeight: 1.55,
+    color: vars.color.snowmelt,
+});
+
+globalStyle(`${emptyState} > :last-child`, { fontSize: "14px" });
+
+export const emptyAction = style(blend(KEY_SECONDARY));
+
 export const lede = style({
-    maxWidth: "60ch",
+    maxWidth: "62ch",
     margin: "0 0 24px",
     fontSize: "15px",
     lineHeight: 1.55,
     color: vars.color.snowmelt,
 });
 
-/* Filter chips (Apps shelf, History range, Bookmarks scope)              */
+/* Filter chips */
 
 export const chips = style({
-    display: "flex",
-    flexWrap: "wrap",
-    gap: "8px",
-    marginBottom: "16px",
+    ...cells("112px"),
+    gap: "6px",
+    marginBottom: "18px",
 });
 
-/**
- * A filter chip: flat, a hairline ring at rest, a neutral fill when on. Also
- * worn by links (Settings' section jumps), hence the flex box and no underline.
- */
-export const chip = style({
-    display: "inline-flex",
-    alignItems: "center",
-    height: "32px",
-    textDecoration: "none",
-    padding: "0 14px",
-    border: "none",
-    borderRadius: "999px",
-    background: "none",
-    boxShadow: `inset 0 0 0 1px ${alpha(vars.color.talus, 70)}`,
-    color: vars.color.snowmelt,
-    font: "inherit",
-    fontSize: "13px",
-    fontWeight: 500,
-    cursor: "pointer",
-    transition: `background-color ${DUR.fast} ${EASE.standard}, color ${DUR.fast} ${EASE.standard}`,
-    selectors: {
-        "&:hover": { color: vars.color.firn },
-        '&[aria-pressed="true"]': {
-            backgroundColor: vars.color.scree,
-            color: vars.color.firn,
+export const chip = style(
+    blend(CHIP, {
+        textDecoration: "none",
+        "@media": { "(max-width: 600px)": { minHeight: "40px" } },
+        selectors: {
+            '&[aria-pressed="true"]': CHIP_ON,
         },
-        "&:focus-visible": {
-            outline: `2px solid ${vars.color.cobalt}`,
-            outlineOffset: "2px",
-        },
-    },
-});
+    }),
+);
 
-export const annoMuted = style({
-    ...ANNO,
-    color: vars.color.snowmelt,
-});
+/* Sheet */
 
-/* Sheet                                                                 */
-
-// The shell (AppShell.css.ts) lays the ground; the sheet is the page column
-// beside its sidebar.
 export const sheet = style({
-    maxWidth: "1040px",
-    padding: "36px clamp(20px, 4vw, 48px) 64px",
+    maxWidth: "1080px",
+    margin: "0 auto",
+    padding: "clamp(28px, 5vh, 48px) clamp(20px, 4vw, 48px) 80px",
     color: vars.color.firn,
     "@media": {
-        "screen and (max-width: 720px)": { padding: "24px 16px 48px" },
+        "screen and (max-width: 720px)": { padding: "20px 16px 48px" },
     },
 });
 
@@ -126,142 +125,139 @@ export const sheetBody = style({
     position: "relative",
 });
 
-// Each section of a page rises out of the ground in reading order, a beat
-// apart. Six is as deep as any page goes; later sections land with the sixth.
-globalStyle(`.${sheetBody} > *`, { animation: RISE });
-for (let i = 2; i <= 6; i++) {
+// One authored arrival per page: sections rise in 40ms apart, capped at the
+// fifth so a long page is whole within half a second.
+globalStyle(`.${sheetBody} > *`, { animation: ARRIVE });
+for (let i = 2; i <= 5; i++) {
     globalStyle(`.${sheetBody} > :nth-child(${i})`, {
-        animationDelay: `${(i - 1) * 50}ms`,
+        animationDelay: `${(i - 1) * 40}ms`,
     });
 }
+globalStyle(`.${sheetBody} > :nth-child(n + 6)`, { animationDelay: "160ms" });
 
-/* Title block                                                           */
+/* Title block */
 
 export const titleBlock = style({
-    display: "flex",
-    flexDirection: "column",
-    gap: "7px",
-    marginBottom: "28px",
+    display: "grid",
+    gap: "8px",
+    paddingBottom: "20px",
+    marginBottom: "24px",
+    borderBottom: SEAM,
 });
 
 export const titleBlockTop = style({
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) auto",
+    alignItems: "center",
     gap: "16px",
+    "@media": {
+        "(max-width: 600px)": { gridTemplateColumns: "minmax(0, 1fr)" },
+    },
 });
 
-export const titleBlockEyebrow = style({
-    ...ANNO,
-    display: "flex",
-    alignItems: "center",
-    gap: "8px",
-});
+export const titleBlockEyebrow = style({ ...ANNO });
 
-export const titleBlockMark = style({
-    width: "16px",
-    height: "2px",
-    background: vars.color.cobalt,
-    opacity: 0.75,
-});
+export const titleBlockMark = style({ display: "none" });
 
-/** The emblem and the name, side by side. */
 export const titleBlockHead = style({
-    display: "flex",
-    alignItems: "center",
-    gap: "18px",
+    ...FLOW,
+    gridTemplateColumns: "auto minmax(0, 1fr)",
+    gap: "14px",
     minWidth: 0,
 });
 
-// Calm Strata: titles are flat lettering at app size; the specimen beside
-// them keeps the page's one piece of stone depth.
 export const titleBlockTitle = style({
     margin: 0,
-    fontSize: "26px",
+    fontSize: "clamp(24px, 2.6vw, 28px)",
     fontWeight: 600,
-    lineHeight: 1.2,
-    letterSpacing: "-0.015em",
+    lineHeight: 1.15,
+    letterSpacing: "-0.02em",
+    overflowWrap: "anywhere",
+    textWrap: "balance",
     color: vars.color.firn,
 });
 
 export const titleBlockIdent = style({
-    display: "flex",
-    flexDirection: "column",
-    gap: "10px",
+    display: "grid",
+    gap: "4px",
     minWidth: 0,
 });
 
-export const titleBlockMeta = style({ ...ANNO, color: vars.color.snowmelt });
+export const titleBlockMeta = style({ ...ANNO, color: vars.color.ash });
 
-/** The controls a page sets beside its title. */
 export const titleBlockActions = style({
-    display: "flex",
-    alignItems: "center",
-    gap: "12px",
-    flexWrap: "wrap",
+    ...FLOW,
+    gap: "8px",
 });
 
-// Clearing a whole record (history, bookmarks) is a plain stone key in wine,
-// the tier every remove control in the app wears. The armed second click is
-// stated in its label too, so the colour shift is the redundant channel, not
-// the only one.
-export const clearKey = style(
-    blend(KEY_STONE, {
-        ...ANNO,
-        display: "flex",
-        alignItems: "center",
-        gap: "6px",
-        border: "none",
-        borderRadius: "9px",
-        padding: "6px 11px",
-        cursor: "pointer",
-        color: vars.color.wine,
-    }),
-);
+/* Destructive key: dashed at rest, solid wine once armed */
 
-export const clearKeyArmed = style({
-    color: vars.color.firn,
-    backgroundColor: `color-mix(in oklab, ${vars.color.wine} 30%, ${vars.color.scree})`,
-    backgroundImage: LIT,
+export const clearKey = style(blend(KEY_DANGER, { gap: "6px" }));
+
+export const clearKeyArmed = style(KEY_DANGER_ARMED);
+
+/* Seam rule */
+
+const ruleDraw = keyframes({
+    from: { transform: "scaleX(0)" },
 });
 
-/* Labelled rule                                                         */
-
+// The line takes whatever the label and caps leave; caps only ship in tests
+// and the kit, so each combination gets its own tracks.
 export const ruleRow = style({
-    display: "flex",
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr)",
     alignItems: "center",
     gap: "10px",
     width: "100%",
 });
 
-// Rules are grooves cut into the ground: a shadowed line with a lit lip
-// under it, so a section break reads as carved rather than drawn.
-const groove = (shade: string, lip: number) => ({
-    flex: 1,
-    height: 0,
-    borderTop: `1px solid ${shade}`,
-    boxShadow: `0 1px 0 color-mix(in srgb, ${vars.color.firn} ${lip}%, transparent)`,
+const ruleSvgBase = {
+    width: "100%",
+    height: "1px",
+    display: "block",
+    overflow: "visible",
+    transformOrigin: "left center",
+    animation: `${ruleDraw} 520ms ${EASE.out} backwards`,
+} as const;
+
+export const ruleLine = style({
+    ...ruleSvgBase,
+    stroke: SURFACE.seam,
+    strokeWidth: 1,
 });
 
-export const ruleLine = style(
-    groove(`color-mix(in srgb, ${vars.color.basalt} 55%, transparent)`, 5),
-);
-
-export const ruleLineMajor = style(groove(vars.color.basalt, 7));
+export const ruleLineMajor = style({
+    ...ruleSvgBase,
+    stroke: vars.color.talus,
+    strokeWidth: 1,
+});
 
 export const ruleLabel = style({
     ...ANNO,
+    fontWeight: 650,
     whiteSpace: "nowrap",
+    color: vars.color.snowmelt,
 });
 
+/** A rule's end stop: a 3px square on the seam, cobalt like seam light. */
 export const ruleCap = style({
-    width: 0,
-    height: "12px",
-    borderLeft: RULE.accent,
+    width: "3px",
+    height: "3px",
+    backgroundColor: vars.color.cobalt,
 });
 
-/* Accessibility utilities                                               */
+globalStyle(`${ruleRow}:has(> .${ruleLabel})`, {
+    gridTemplateColumns: "max-content minmax(0, 1fr)",
+});
+globalStyle(`${ruleRow}:has(> .${ruleCap})`, {
+    gridTemplateColumns: "max-content minmax(0, 1fr) max-content",
+});
+globalStyle(`${ruleRow}:has(> .${ruleLabel}):has(> .${ruleCap})`, {
+    gridTemplateColumns: "max-content max-content minmax(0, 1fr) max-content",
+});
+
+/* Accessibility utilities */
 
 export const srOnly = style({
     position: "absolute",
@@ -275,7 +271,7 @@ export const srOnly = style({
     borderWidth: 0,
 });
 
-/* Unfold                                                                */
+/* Unfold */
 
 export const unfold = style({
     position: "relative",
@@ -297,38 +293,44 @@ export const unfoldRegion = style({
     display: "grid",
     gridTemplateRows: "0fr",
     overflow: "hidden",
-    transition: `grid-template-rows ${DUR.base} ${EASE.enter}`,
+    transition: `grid-template-rows ${DUR.base} ${EASE.exit}`,
 });
 
 export const unfoldRegionOpen = style([
     unfoldRegion,
-    { gridTemplateRows: "1fr" },
+    {
+        gridTemplateRows: "1fr",
+        transition: `grid-template-rows ${DUR.travel} ${EASE.out}`,
+    },
 ]);
 
-// Carries nothing that contributes height: under `grid-template-rows: 0fr`
-// the track can only collapse to zero if its item has no padding, border or
-// margin of its own. Those live on `unfoldContent`.
+// The contents fade in behind the opening edge and out ahead of the closing
+// one, so text never clips mid-line against the moving floor.
 export const unfoldInner = style({
     minHeight: 0,
+    opacity: 0,
+    transition: `opacity ${DUR.instant} ${EASE.exit}`,
+    selectors: {
+        [`${unfoldRegionOpen} > &`]: {
+            opacity: 1,
+            transition: `opacity ${DUR.base} ${EASE.out} 60ms`,
+        },
+    },
 });
 
 export const unfoldContent = style({
-    paddingTop: "6px",
-    borderTop: RULE.hair,
+    paddingTop: "8px",
     marginTop: "6px",
+    borderTop: SEAM,
 });
 
-/* Field (input)                                                         */
+/* Field */
 
-// A carved well. The row carries focus; the input inside draws no ring.
 export const inputRow = style(
-    blend(WELL, {
-        display: "flex",
-        alignItems: "center",
-        gap: "12px",
-        padding: "12px 16px",
-        minHeight: "48px",
-        borderRadius: "12px",
+    blend(FIELD, LEAD_FILL, {
+        gap: "10px",
+        minHeight: "40px",
+        padding: "0 12px",
     }),
 );
 
@@ -339,8 +341,8 @@ export const inputLabel = style({
 });
 
 export const inputControl = style({
-    flex: 1,
     minWidth: 0,
+    alignSelf: "stretch",
     background: "none",
     border: "none",
     outline: "none",
@@ -348,37 +350,35 @@ export const inputControl = style({
     fontSize: "14px",
     color: vars.color.firn,
     caretColor: vars.color.cobalt,
-    "::placeholder": { color: vars.color.ash },
+    "::placeholder": { color: vars.color.ash, opacity: 1 },
     selectors: { "&:focus-visible": { outline: "none" } },
 });
 
-// The glyph leading a field turns cobalt while its well has focus. It colours
-// a glyph, not text, so the non-text 3:1 threshold applies rather than 4.5:1.
 export const inputIcon = style({
-    flexShrink: 0,
     color: vars.color.ash,
-    transition: `color ${DUR.base} ${EASE.standard}`,
+    transition: `color ${DUR.instant} ${EASE.out}`,
     selectors: { ":focus-within > &": { color: vars.color.cobalt } },
 });
 
-/** Empties a field; small to look at, a full 24px to hit. */
 export const inputClear = style({
     position: "relative",
-    flexShrink: 0,
     display: "grid",
     placeItems: "center",
-    width: "20px",
-    height: "20px",
+    width: "22px",
+    height: "22px",
     padding: 0,
     border: "none",
-    borderRadius: "6px",
+    borderRadius: "2px",
     background: "none",
-    color: vars.color.snowmelt,
+    color: vars.color.ash,
     cursor: "pointer",
-    transition: `color ${DUR.fast} ${EASE.standard}`,
+    transition: `color ${DUR.instant} ${EASE.out}, background-color ${DUR.instant} ${EASE.out}`,
     selectors: {
         "&::after": hitArea(),
-        "&:hover": { color: vars.color.firn },
+        "&:hover": {
+            color: vars.color.firn,
+            backgroundColor: SURFACE.raised,
+        },
     },
 });
 
@@ -389,33 +389,28 @@ export const inputHint = style({
     marginTop: "6px",
 });
 
-export const divider = style(
-    groove(`color-mix(in srgb, ${vars.color.basalt} 55%, transparent)`, 5),
-);
+export const divider = style({
+    width: "100%",
+    height: "1px",
+    backgroundColor: SURFACE.seam,
+});
 
-/* -------------------------------------------------------------------- */
-/* Switch                                                                */
-/* -------------------------------------------------------------------- */
+/* Switch: a square thumb that travels its track and docks */
 
-/**
- * A native checkbox drives this, kept in the tab order and merely made
- * transparent. The visible track and thumb are siblings that read its state
- * through `:checked`, so keyboard, assistive tech and forms all behave without
- * any of it being reimplemented in script.
- */
 export const toggle = style({
     position: "relative",
-    flexShrink: 0,
     display: "inline-grid",
     alignItems: "center",
     width: "34px",
     height: "18px",
     cursor: "pointer",
+    selectors: { "&::after": hitArea(40) },
 });
 
 export const toggleInput = style({
     position: "absolute",
     inset: 0,
+    zIndex: 1,
     width: "100%",
     height: "100%",
     margin: 0,
@@ -423,60 +418,45 @@ export const toggleInput = style({
     cursor: "pointer",
 });
 
-// The switch is a channel carved into the row; switching on floods it with
-// cobalt meltwater.
-// Same four layers in both states (wall shade, meltwater glow, rim, lip).
-const trackShadow = (glow: string, rim: string) =>
-    `${SHADE.pit}, inset 0 0 8px ${glow}, inset 0 0 0 1px ${rim}, 0 1px 0 ${alpha(vars.color.firn, 7)}`;
-
 export const toggleTrack = style({
-    borderRadius: "20px",
     position: "absolute",
     inset: 0,
-    backgroundColor: vars.color.basalt,
-    boxShadow: trackShadow(
-        alpha(vars.color.cobalt, 0),
-        alpha(vars.color.talus, 60),
-    ),
-    transitionProperty: "box-shadow, background-color",
-    transitionTimingFunction: EASE.enter,
-    transitionDuration: DUR.lift,
+    borderRadius: "3px",
+    backgroundColor: vars.color.scree,
+    boxShadow: `inset 0 0 0 1px ${vars.color.talus}`,
+    transition: `background-color ${DUR.base} ${EASE.out}, box-shadow ${DUR.base} ${EASE.out}`,
     selectors: {
         [`${toggleInput}:checked ~ &`]: {
-            backgroundColor: mix(vars.color.cobalt, 30, vars.color.basalt),
-            boxShadow: trackShadow(
-                alpha(vars.color.cobalt, 55),
-                vars.color.cobalt,
-            ),
+            backgroundColor: vars.color.cobalt,
+            boxShadow: `inset 0 0 0 1px ${vars.color.cobalt}`,
         },
-        // The ring has to live on the track: the input it belongs to is
-        // transparent, so its own outline would be invisible.
         [`${toggleInput}:focus-visible ~ &`]: {
-            outline: `1px solid ${vars.color.cobalt}`,
+            outline: `2px solid ${vars.color.cobalt}`,
             outlineOffset: "2px",
+        },
+        [`${toggle}:hover > ${toggleInput}:not(:checked) ~ &`]: {
+            boxShadow: `inset 0 0 0 1px ${vars.color.ash}`,
         },
     },
 });
 
-// The knob is a small raised stone that rolls along the channel.
 export const toggleThumb = style({
-    borderRadius: "50%",
     position: "absolute",
     top: "3px",
     left: "3px",
     width: "12px",
     height: "12px",
-    backgroundColor: vars.color.ash,
-    backgroundImage: GLINT,
-    boxShadow: `0 1px 2px color-mix(in srgb, black 55%, transparent), inset 0 1px 0 ${alpha(vars.color.firn, 35)}`,
-    transitionProperty: "transform, background-color, scale",
-    transitionTimingFunction: EASE.enter,
-    transitionDuration: DUR.lift,
+    borderRadius: "2px",
+    backgroundColor: vars.color.snowmelt,
+    transition: `transform ${DUR.travel} ${EASE.travel}, background-color ${DUR.base} ${EASE.out}`,
     selectors: {
         [`${toggleInput}:checked ~ &`]: {
             transform: "translateX(16px)",
-            backgroundColor: vars.color.cobalt,
+            backgroundColor: vars.color.basalt,
         },
-        [`${toggle}:hover &`]: { scale: "1.1" },
     },
 });
+
+// The elements that are data by definition get the mono axis without each
+// stylesheet having to ask for it.
+globalStyle("code, kbd, samp, pre", MONO_TYPE);

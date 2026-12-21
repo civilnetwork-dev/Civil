@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
     engineNames,
     PROXY_PREFIX,
+    runtimeAssets,
     runtimeScripts,
 } from "./config/shared/runtimeScripts";
 import { neutralizeEngineNames, runtimeScriptRoutes } from "./runtimeScripts";
@@ -40,18 +41,25 @@ const ENGINE_GLOBALS = [
     /scramjet-attr/,
     /scramjet-frame-/,
     /x-scramjet-/,
+    /\$scramjet\$rewrite-/,
     /\$scram(?:err|dbg|itize)/,
 ];
 
-const controllerDist = resolve(
-    import.meta.dirname,
-    "../node_modules/@mercuryworkshop/scramjet-controller/dist",
-);
 const SOURCES = [
-    [runtimeScripts.engine, resolve(scramjetPath, "scramjet.js")],
-    [runtimeScripts.controller, resolve(controllerDist, "controller.api.js")],
-    [runtimeScripts.frame, resolve(controllerDist, "controller.inject.js")],
-] as const;
+    [runtimeScripts.engine, "scramjet.js"],
+    [runtimeScripts.controller, "controller.api.js"],
+    [runtimeScripts.frame, "controller.inject.js"],
+    [runtimeScripts.router, "controller.sw.js"],
+    [runtimeScripts.rewriter, "rewrite.worker.js"],
+].map(([url, file]) => [url, resolve(scramjetPath, file)] as const);
+
+// One of each kind of route: a renamed bundle, the WASM file, a transport file.
+// `start` is build output (dist-config/), so a fresh checkout has none.
+const REVALIDATED = [
+    runtimeScripts.engine,
+    runtimeScripts.wasm,
+    `${runtimeAssets.epoxy}/index.mjs`,
+];
 
 async function served(url: string): Promise<string> {
     return (await runtimeScriptRoutes.request(url)).text();
@@ -85,7 +93,9 @@ describe("public runtime scripts", () => {
         // frame bundle defines that same global.
         expect(controller).toContain(`${engineNames.controller}.load(`);
         expect(frame).toContain(`${engineNames.controller}=`);
-        expect(controller).toContain(`"${engineNames.database}"`);
+        expect(controller).toMatch(
+            new RegExp(`["\`]${engineNames.database}["\`]`),
+        );
     });
 
     it("serves no RegExp modifier groups, which iOS 18 WebKit cannot parse", async () => {
@@ -94,21 +104,76 @@ describe("public runtime scripts", () => {
         }
     });
 
-    it("takes back proxy URLs on the app's own scheme (isolated-app:)", async () => {
-        // both unrewriteUrl patches matched: a Scramjet bump that moves them fails here
-        const engine = await served(runtimeScripts.engine);
-        expect(engine).toMatch(
-            /\(e,"https:"\)\|\|\(0,\w+\.\w+\)\(e,t\.prefix\.href\)\)\)return/,
-        );
-        expect(engine).toMatch(
-            /"https:"!=(\w+)\.protocol&&\1\.protocol!=t\.prefix\.protocol\)return e;/,
-        );
-    });
-
     it("keeps the message keys the service worker reads", async () => {
         const engine = await served(runtimeScripts.engine);
         expect(engine).toContain("$scramjet$data");
         expect(engine).toContain("$scramjet$messagetype");
+    });
+});
+
+describe("engine bytes after the rewrites", () => {
+    it("takes back proxy URLs on the app's own scheme (isolated-app:)", async () => {
+        // the unrewriteUrl patch matched: a Scramjet bump that moves it fails here
+        const engine = await served(runtimeScripts.engine);
+        expect(engine).toMatch(
+            /\(e,`https:`\)\|\|[\w$]+\(e,t\.prefix\.href\)\)\{let ([\w$]+)=[\w$]+\(e\);if\(!\1\|\|\1\.protocol!=`http:`&&\1\.protocol!=`https:`&&\1\.protocol!=t\.prefix\.protocol\)return e;/,
+        );
+    });
+
+    it("strips the renamed mirror prefix by its own length", async () => {
+        // the build folds `"scramjet-attr-".length` into a literal: see engineNames
+        const prefix = `${engineNames.attribute}-`;
+        const engine = await served(runtimeScripts.engine);
+        const cut = engine.match(
+            new RegExp(
+                `\`${prefix}\`\\)&&\\([\\w$]+\\[[\\w$]+\\([\\w$]+,(\\d+)\\)\\]`,
+            ),
+        );
+        expect(cut?.[1]).toBe(String(prefix.length));
+    });
+
+    it("leaves the helper names for scramjetInit.ts to rename", async () => {
+        // `$scramjet$rewrite` is the rewritefn helper and also starts the
+        // service worker's cache name: a rename of one must miss the other
+        const engine = await served(runtimeScripts.engine);
+        const globals = engine.match(/globals:\{(wrapfn:[^}]*)\}/)?.[1] ?? "";
+        const names = [...globals.matchAll(/(\w+):`([^`]*)`/g)];
+        expect(names.length).toBeGreaterThan(10);
+        for (const [, key, name] of names) {
+            expect([key, name]).toEqual([
+                key,
+                expect.stringMatching(/^\$scramjet[$_][\w$]*$/),
+            ]);
+        }
+    });
+});
+
+describe("runtime caching", () => {
+    it.each(REVALIDATED)(
+        "makes browsers revalidate %s, since no URL carries a version",
+        async url => {
+            const response = await runtimeScriptRoutes.request(url);
+            expect(response.status).toBe(200);
+            expect(response.headers.get("cache-control")).toBe("no-cache");
+            const tag = response.headers.get("etag") ?? "";
+            expect(tag).not.toBe("");
+            const again = await runtimeScriptRoutes.request(url, {
+                headers: { "if-none-match": tag },
+            });
+            expect(again.status).toBe(304);
+        },
+    );
+
+    it("keeps every runtime URL under the revalidated prefix", () => {
+        const urls = [
+            ...Object.values(runtimeScripts),
+            ...Object.values(runtimeAssets),
+        ];
+        for (const url of urls) expect(url).toMatch(/^\/_runtime\//);
+        // builds before 2026-11-28 served these without validators, so
+        // browsers may still hold old bytes under them: see runtimeScripts
+        expect(urls).not.toContain("/_runtime/start.js");
+        expect(urls).not.toContain("/_runtime/engine.wasm");
     });
 });
 

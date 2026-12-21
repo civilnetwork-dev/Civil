@@ -1,137 +1,95 @@
-import { keyframes, style, styleVariants } from "@vanilla-extract/css";
+import { globalStyle, style, styleVariants } from "@vanilla-extract/css";
 
 import {
+    alpha,
     blend,
-    edge,
-    KEY_COBALT,
-    KEY_STONE,
-    LIT,
-    PEBBLE_FACE,
-    ROW_LIFT,
-    SHADE,
-    TABLET,
-    WELL,
+    CHIP,
+    DATA,
+    KEY_PRIMARY,
+    KEY_SECONDARY,
+    PANEL,
+    RADIUS,
+    ROW,
+    SEAM,
+    statusDot,
+    SURFACE,
+    cells,
+    FLOW,
 } from "./material.css";
-import { ANNO, FONT_MONO } from "./schematic.css";
+import { ANNO } from "./schematic.css";
 import { vars } from "./theme.css";
-
-const spin = keyframes({
-    from: { transform: "rotate(0deg)" },
-    to: { transform: "rotate(360deg)" },
-});
 
 const STATUS_COLOR = {
     allowed: vars.color.juniper,
     blocked: vars.color.wine,
     warned: vars.color.calcite,
-    unknown: vars.color.snowmelt,
+    unknown: vars.color.ash,
     error: vars.color.sandstone,
 } as const;
 
-const LEDGER_COLUMNS = "minmax(0, 1fr) 96px 40px";
+const LEDGER_COLUMNS = "minmax(0, 1fr) auto 40px";
 
-export const rescan = style(
-    blend(KEY_STONE, {
-        ...ANNO,
-        border: "none",
-        borderRadius: "9px",
-        padding: "6px 11px",
-        cursor: "pointer",
-        color: vars.color.cobalt,
-    }),
-);
+export const rescan = style(blend(KEY_SECONDARY, { gap: "6px" }));
 
-// What detection found, then the vendors to choose: one column with one gap,
-// so the spacing holds whichever of its parts a network shows.
 export const network = style({
-    display: "flex",
-    flexDirection: "column",
+    display: "grid",
     gap: "10px",
     margin: "12px 0 28px",
 });
 
 export const specimenRow = style({
-    display: "flex",
-    flexWrap: "wrap",
+    ...cells("160px"),
     gap: "8px",
 });
 
-// A detected filter, set down as a pebble.
 export const specimenChip = style(
-    blend(PEBBLE_FACE, {
-        ...ANNO,
-        borderRadius: "8px",
-        padding: "3px 9px",
-        color: vars.color.snowmelt,
-    }),
+    blend(CHIP, { ...DATA, cursor: "default", color: vars.color.firn }),
 );
 
 export const unsupported = style({
-    display: "flex",
-    flexDirection: "column",
+    display: "grid",
     gap: "4px",
 });
 
 export const choiceNote = style({ ...ANNO, margin: 0 });
 
-// The house chip row; the section's gap spaces it, not its own margin.
-export const choices = style({ marginBottom: 0 });
+// Vendor names run longer than the shared chips' 112px ("Lightspeed
+// Filter" wrapped to two lines), so this row gets wider cells.
+export const choices = style({ ...cells("136px"), marginBottom: 0 });
 
-// A chosen vendor also wears the check glyph of setup's chosen cards, so a
-// pick of several never rests on the chip's fill alone.
 export const choice = style({ gap: "6px" });
 
-export const choiceMark = style({ flexShrink: 0, color: vars.color.cobalt });
+export const choiceMark = style({ color: vars.color.cobalt });
 
-/**
- * The rate-limit notice. A carved note with a sandstone rim on its leading
- * edge rather than a filled banner: it is a condition of the page, not an
- * alarm.
- */
+/** Rate-limit notice: a full sandstone-edged panel, never a one-sided bar. */
 export const rateLimit = style(
-    blend(WELL, {
-        borderLeft: `3px solid ${vars.color.sandstone}`,
-        borderRadius: "12px",
-        padding: "12px 14px",
+    blend(PANEL, {
+        padding: "14px 16px",
         margin: "18px 0 0",
         maxWidth: "520px",
+        borderColor: alpha(vars.color.sandstone, 55),
     }),
 );
 
 export const form = style({
-    display: "flex",
-    flexDirection: "column",
+    display: "grid",
     gap: "16px",
     maxWidth: "520px",
 });
 
 export const submit = style(
-    blend(KEY_COBALT, {
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "8px",
-        alignSelf: "flex-start",
+    blend(KEY_PRIMARY, {
+        justifySelf: "start",
         marginTop: "4px",
-        padding: "11px 20px",
-        border: "none",
-        borderRadius: "10px",
-        fontSize: "13px",
-        cursor: "pointer",
-        selectors: {
-            "&:disabled": { opacity: 0.6, cursor: "default" },
-        },
+        minHeight: "36px",
+        padding: "0 20px",
     }),
 );
 
 export const resultsRule = style({ margin: "30px 0 12px" });
 
-// The report is a tablet; each vendor is a row cut into it.
 export const ledger = style(
-    blend(TABLET, {
-        marginTop: "6px",
-        padding: "10px 8px 8px",
-        borderRadius: "16px",
-    }),
+    blend(PANEL, { marginTop: "6px", overflow: "hidden" }),
 );
 
 export const ledgerHead = style({
@@ -139,77 +97,76 @@ export const ledgerHead = style({
     display: "grid",
     gridTemplateColumns: LEDGER_COLUMNS,
     gap: "10px",
-    padding: "0 10px 8px",
-    color: vars.color.snowmelt,
+    padding: "8px 12px",
+    borderBottom: SEAM,
+    color: vars.color.ash,
 });
+
+// A `selectors` key must target `&` itself, so the column rule is global.
+globalStyle(`${ledgerHead} > :nth-child(3)`, { textAlign: "right" });
 
 export const ledgerBody = style({
     listStyle: "none",
     margin: 0,
     padding: 0,
-    display: "flex",
-    flexDirection: "column",
-    gap: "2px",
 });
 
-export const ledgerRow = style(blend(ROW_LIFT, {}));
+export const ledgerRow = style(
+    blend(ROW, { display: "block", minHeight: 0, padding: 0 }),
+);
 
 export const rowGrid = style({
     display: "grid",
     gridTemplateColumns: LEDGER_COLUMNS,
     gap: "10px",
     alignItems: "center",
-    padding: "8px 10px",
+    minHeight: "40px",
+    padding: "6px 12px",
 });
 
 export const rowVendor = style({
-    display: "flex",
-    alignItems: "center",
+    ...FLOW,
     gap: "8px",
-    fontSize: "12.5px",
+    fontSize: "13px",
     fontWeight: 500,
     color: vars.color.firn,
 });
 
+/** Verdict chip: tinted fill and border, a 6px dot and the word. */
 export const rowVerdict = styleVariants(STATUS_COLOR, color => ({
-    fontFamily: FONT_MONO,
-    fontSize: "12px",
-    letterSpacing: "0.02em",
+    display: "inline-grid",
+    gridAutoFlow: "column",
+    alignItems: "center",
+    gap: "6px",
+    justifySelf: "end",
+    minHeight: "22px",
+    padding: "0 8px",
+    borderRadius: RADIUS.chip,
+    border: `1px solid ${alpha(color, 45)}`,
+    backgroundColor: alpha(color, 12),
     color,
+    fontSize: "12px",
+    fontWeight: 560,
+    selectors: { "&::before": { content: '""', ...statusDot(color) } },
 }));
 
 export const markIcon = styleVariants(STATUS_COLOR, color => ({ color }));
 
-export const rowCat = style({
-    ...ANNO,
-    fontVariantNumeric: "tabular-nums",
-    textAlign: "right",
-});
+export const rowCat = style({ ...ANNO, ...DATA, textAlign: "right" });
 
 export const rowDetail = style({
-    display: "flex",
-    flexDirection: "column",
+    display: "grid",
     gap: "6px",
-    padding: "0 10px 10px",
+    padding: "0 12px 12px",
 });
 
-export const catRow = style({ display: "flex", flexWrap: "wrap", gap: "6px" });
+export const catRow = style({ ...cells("120px"), gap: "6px" });
 
-export const spinner = style({
-    display: "inline-block",
-    animation: `${spin} 0.8s linear infinite`,
-    animationDuration: "0.8s",
-});
-
-// Category chip on a ledger row detail (Badges/Chips tier in DESIGN.md): a
-// small rounded pebble, one band high.
 export const catChip = style({
-    padding: "2px 9px",
-    borderRadius: "999px",
-    fontSize: "12px",
-    fontWeight: 500,
-    backgroundColor: vars.color.scree,
-    backgroundImage: LIT,
-    boxShadow: `${SHADE.lip}, ${edge(1)}`,
+    ...DATA,
+    padding: "2px 8px",
+    borderRadius: RADIUS.chip,
+    border: SEAM,
+    backgroundColor: SURFACE.inset,
     color: vars.color.firn,
 });

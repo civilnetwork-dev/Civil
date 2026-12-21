@@ -1,162 +1,142 @@
 import { globalStyle, keyframes, style } from "@vanilla-extract/css";
 
 import {
-    BAND,
+    alpha,
     blend,
-    edge,
-    GRAIN,
+    DATA,
+    DUR,
+    EASE,
+    FIELD,
+    FIELD_FOCUS,
     GROUND,
     hitArea,
-    KEY_COBALT,
-    KEYCAP,
-    LIFT,
-    LIT,
-    PLATE,
-    ROW_LIFT,
-    SHADE,
-    WELL,
-    WELL_FOCUS,
+    KEY_ICON,
+    KEY_PRIMARY,
+    MENU,
+    MENU_ITEM,
+    RADIUS,
+    SEAM,
+    SHADOW,
+    SURFACE,
+    FLOW,
+    LEAD_FILL,
 } from "./material.css";
-import { ANNO, FONT_SANS, RULE } from "./schematic.css";
+import { FONT_SANS } from "./schematic.css";
 import { vars } from "./theme.css";
 
 /**
- * The chrome is a terrace of stone above the page. The tab strip is basalt
- * bedrock; the open tab rises out of it as the top of the terrace, which runs
- * on through the address row and the bookmarks shelf as one scree plane, so
- * the active tab reads as part of the toolbar rather than a pill above it.
- * The terrace ends in a cliff: sediment bands along its bottom edge and a
- * shadow that falls onto the page below. The address field is a well carved
- * into the terrace, and the toolbar buttons are low keycaps standing on it.
+ * Browser chrome (DESIGN.md, Layout): flat tabs on the ground, split by
+ * seams. The active tab is raised to the toolbar's panel and the seam under
+ * it opens, so tab and toolbar read as one surface. The seam under the
+ * toolbar carries the loading light.
  */
 
-const T_FAST = "0.1s ease";
-const TAB_H = "36px";
+const TAB_H = "34px";
+const PHONE = "(max-width: 600px)";
+const QUICK = `${DUR.instant} ${EASE.out}`;
 
-const spinAnim = keyframes({ to: { transform: "rotate(360deg)" } });
-
-// Suggestions drop out of the well and settle a few pixels below it.
-const suggInAnim = keyframes({
-    from: { opacity: 0, transform: "translateY(-4px)" },
-    to: { opacity: 1, transform: "translateY(0)" },
+// A new tab slides open from its left edge on the travel curve. `backwards`
+// drops the clip once it lands so the open seam is never cut.
+const tabInsert = keyframes({
+    from: { opacity: 0, clipPath: "inset(0 100% 0 0)" },
+    to: { opacity: 1, clipPath: "inset(0 0 0 0)" },
 });
 
-// A new tab rises up out of the bedrock.
-const tabEnterAnim = keyframes({
-    from: { opacity: 0, transform: "translateY(6px)" },
+// The loading light: one cobalt segment running along the toolbar's seam.
+const seamRun = keyframes({
+    from: { backgroundPosition: "-40% 0" },
+    to: { backgroundPosition: "140% 0" },
 });
 
-const alpha = (color: string, pct: number) =>
-    `color-mix(in srgb, ${color} ${pct}%, transparent)`;
-
+// Chrome on top, the page below it; tab search floats over both.
 export const browser = style({
-    display: "flex",
-    flexDirection: "column",
+    display: "grid",
+    gridTemplateRows: "auto minmax(0, 1fr)",
     width: "100%",
     height: "100dvh",
     minHeight: 0,
-    background: vars.color.stratum,
+    background: SURFACE.ground,
     fontFamily: FONT_SANS,
     fontSize: "13px",
     color: vars.color.firn,
     overflow: "hidden",
 });
 
-// Above the frames, so the cliff's shadow lands on the page rather than
-// under it.
 export const browserChrome = style({
-    flexShrink: 0,
-    backgroundColor: vars.color.basalt,
-    backgroundImage: GRAIN,
+    backgroundColor: SURFACE.ground,
     position: "relative",
     zIndex: 3,
-    boxShadow: edge(4, BAND.light, BAND.dark, SHADE.far),
 });
 
+// Tab widths come from TabStrip's measurement; a track may still shrink to
+// nothing rather than push the new-tab key out of the strip.
 export const browserTabstrip = style({
-    display: "flex",
-    alignItems: "stretch",
-    gap: "6px",
-    padding: "8px 12px 0",
-    overflow: "visible",
+    ...FLOW,
+    gridAutoColumns: "minmax(0, auto)",
+    alignItems: "end",
+    gap: "1px",
+    padding: "6px 8px 0",
+    borderBottom: SEAM,
     position: "relative",
 });
 
 export const tab = style({
+    ...LEAD_FILL,
     position: "relative",
-    display: "flex",
-    alignItems: "center",
-    gap: "7px",
-    padding: "0 11px",
+    gap: "8px",
+    padding: "0 6px 0 12px",
     height: TAB_H,
-    borderRadius: "10px 10px 0 0",
     minWidth: 0,
-    flexShrink: 1,
-    overflow: "visible",
     userSelect: "none",
-    background: "transparent",
+    backgroundColor: "transparent",
+    border: "1px solid transparent",
+    borderBottom: 0,
+    borderRadius: `${RADIUS.panel} ${RADIUS.panel} 0 0`,
     color: vars.color.ash,
-    borderTop: "1px solid transparent",
-    borderLeft: "1px solid transparent",
-    borderRight: "1px solid transparent",
     cursor: "pointer",
-    transitionProperty: "background, color, border-color, box-shadow",
-    transitionTimingFunction: "ease",
-    animation: `${tabEnterAnim} 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards`,
-    animationDuration: "0.32s",
-    transitionDuration: "0.16s",
+    transition: `background-color ${QUICK}, color ${QUICK}`,
+    animation: `${tabInsert} ${DUR.base} ${EASE.travel} backwards`,
     selectors: {
+        // Seams between resting tabs; none beside the active one.
         "& + &::before": {
             content: '""',
             position: "absolute",
             left: "-1px",
-            top: "7px",
-            bottom: "7px",
-            width: 0,
-            borderLeft: RULE.hair,
+            top: "9px",
+            bottom: "9px",
+            borderLeft: SEAM,
         },
-        // A resting tab is bedrock; under the pointer it catches the light
-        // along its top edge, the first step of rising.
         "&:hover": {
-            background: `color-mix(in srgb, ${vars.color.scree} 55%, ${vars.color.basalt})`,
-            boxShadow: `inset 0 1px 0 ${alpha(vars.color.firn, 7)}`,
-            color: vars.color.firn,
+            backgroundColor: alpha(vars.color.stratum, 45),
+            color: vars.color.snowmelt,
+        },
+        "&:focus-visible": {
+            outline: `2px solid ${vars.color.cobalt}`,
+            outlineOffset: "-2px",
         },
     },
 });
 
-const TERRACE_TOP = [
-    `inset 1px 0 0 ${alpha(vars.color.firn, 5)}`,
-    `inset -1px 0 0 ${alpha(vars.color.basalt, 45)}`,
-].join(", ");
-
-// The top of the terrace: a lit scree face with a bright lip along the top
-// and shaded flanks, flowing without a seam into the address row below.
 export const tabActive = style({
-    backgroundColor: vars.color.scree,
-    backgroundImage: LIT,
+    backgroundColor: SURFACE.panel,
+    borderColor: SURFACE.seam,
     color: vars.color.firn,
-    zIndex: 4,
-    boxShadow: `inset 0 1px 0 ${alpha(vars.color.firn, 11)}, ${TERRACE_TOP}`,
+    zIndex: 1,
+    // Cover the strip's seam so the tab opens into the toolbar below.
+    marginBottom: "-1px",
+    height: `calc(${TAB_H} + 1px)`,
     selectors: {
         "&:hover": {
-            backgroundColor: vars.color.scree,
-            backgroundImage: LIT,
-            boxShadow: `inset 0 1px 0 ${alpha(vars.color.firn, 15)}, ${TERRACE_TOP}`,
+            backgroundColor: SURFACE.panel,
+            color: vars.color.firn,
         },
-        "&::before": { borderLeft: "none" },
-        "& + &::before": { borderLeft: "none" },
+        "&::before, & + &::before": { display: "none" },
     },
 });
 
-globalStyle(`.${tab}:focus-visible`, {
-    outline: `1px solid ${vars.color.cobalt}`,
-    outlineOffset: "-1px",
-});
+globalStyle(`.${tabActive} + .${tab}::before`, { display: "none" });
 
 export const tabIconActive = style({
-    width: "14px",
-    height: "14px",
     color: vars.color.cobalt,
 });
 
@@ -166,61 +146,50 @@ export const tabTitleActive = style({
 
 export const tabCloseActive = style({
     opacity: 1,
+    pointerEvents: "auto",
 });
 
 export const tabDragging = style({
-    opacity: 0.4,
+    opacity: 0.35,
 });
 
 globalStyle(`.${tab}[data-tab-drop-over="true"]`, {
-    background: `color-mix(in srgb, ${vars.color.cobalt} 14%, ${vars.color.basalt})`,
+    backgroundColor: alpha(vars.color.cobalt, 12),
+    borderColor: alpha(vars.color.cobalt, 60),
     color: vars.color.firn,
-    boxShadow: `inset 2px 0 0 0 ${vars.color.cobalt}`,
 });
 
 export const tabFavicon = style({
     width: "14px",
     height: "14px",
-    flexShrink: 0,
     objectFit: "contain",
 });
 
 export const tabIcon = style({
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
+    display: "grid",
+    placeItems: "center",
     width: "14px",
     height: "14px",
-    flexShrink: 0,
     color: vars.color.ash,
-    transitionProperty: "color",
-    transitionDuration: "0.1s",
-    transitionTimingFunction: "ease",
-    selectors: {
-        [`.${tabActive} &`]: { color: vars.color.cobalt },
-    },
+    transition: `color ${QUICK}`,
 });
 
 export const tabTitle = style({
-    flex: 1,
     minWidth: 0,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    fontSize: "12.5px",
+    fontSize: "13px",
     fontWeight: 500,
-    letterSpacing: "0.01em",
 });
 
 export const tabClose = style({
     position: "relative",
-    flexShrink: 0,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    width: "24px",
-    height: "24px",
-    borderRadius: "6px",
+    display: "grid",
+    placeItems: "center",
+    width: "22px",
+    height: "22px",
+    borderRadius: RADIUS.control,
     border: "none",
     background: "transparent",
     color: vars.color.ash,
@@ -228,63 +197,55 @@ export const tabClose = style({
     padding: 0,
     opacity: 0,
     pointerEvents: "none",
-    transition: `opacity ${T_FAST}, background ${T_FAST}, color ${T_FAST}`,
-    transitionDuration: "0.1s",
+    transition: `opacity ${QUICK}, background-color ${QUICK}, color ${QUICK}`,
+    "@media": {
+        "(hover: none)": { opacity: 1, pointerEvents: "auto" },
+    },
     selectors: {
         "&::after": hitArea(),
+        // The current tab can always be closed. (tabCloseActive alone lost:
+        // it is declared before this rule, so this rule's hidden state won.)
+        [`${tabActive} &`]: { opacity: 1, pointerEvents: "auto" },
         [`.${tab}:hover &, .${tab}:focus-within &, &:focus-visible`]: {
             opacity: 1,
             pointerEvents: "auto",
         },
         "&:hover": {
-            color: vars.color.wine,
-            background: alpha(vars.color.wine, 14),
+            color: vars.color.firn,
+            backgroundColor: SURFACE.seamStrong,
         },
         "&:focus-visible": {
-            outline: `1px solid ${vars.color.cobalt}`,
-            outlineOffset: "1px",
+            outline: `2px solid ${vars.color.cobalt}`,
+            outlineOffset: "-2px",
         },
     },
 });
 
 export const tabNew = style(
-    blend(KEYCAP, {
-        borderRadius: "8px",
-        flexShrink: 0,
+    blend(KEY_ICON, {
         alignSelf: "center",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        width: "30px",
-        height: "30px",
+        width: "28px",
+        height: "28px",
         marginLeft: "4px",
-        marginBottom: "3px",
-        border: "none",
-        color: vars.color.snowmelt,
-        cursor: "pointer",
         selectors: {
-            "&:hover": { color: vars.color.firn },
             "&:focus-visible": {
-                outline: `1px solid ${vars.color.cobalt}`,
+                outline: `2px solid ${vars.color.cobalt}`,
                 outlineOffset: "1px",
             },
         },
     }),
 );
 
-// The tab in hand is a slab lifted clear of the strip.
 export const tabDragClone = style({
-    display: "flex",
-    alignItems: "center",
-    gap: "7px",
-    padding: "0 11px",
+    ...LEAD_FILL,
+    gap: "8px",
+    padding: "0 12px",
     overflow: "hidden",
-    backgroundColor: vars.color.scree,
-    backgroundImage: LIT,
-    boxShadow: `${SHADE.lip}, ${edge(4, BAND.light, BAND.dark, SHADE.far)}`,
+    backgroundColor: SURFACE.raised,
+    border: `1px solid ${SURFACE.seamStrong}`,
+    borderRadius: RADIUS.panel,
+    boxShadow: SHADOW.float,
     color: vars.color.firn,
-    border: "none",
-    borderRadius: "10px",
     pointerEvents: "none",
     cursor: "grabbing",
     willChange: "transform",
@@ -293,52 +254,57 @@ export const tabDragClone = style({
     fontSize: "13px",
 });
 
-export const spin = style({
-    animation: `${spinAnim} 0.75s linear infinite`,
-    animationDuration: "0.75s",
-    transformOrigin: "center",
-});
+/* Toolbar */
 
-/* Identification strip                                                  */
-
+// The address bar takes the row; extension and settings keys follow it.
 export const urlbarRow = style({
-    display: "flex",
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr)",
+    gridAutoFlow: "column",
+    gridAutoColumns: "auto",
     alignItems: "center",
-    gap: "6px",
-    padding: "5px 8px 6px",
-    backgroundColor: vars.color.scree,
-    backgroundImage: GRAIN,
+    gap: "4px",
+    padding: "5px 8px",
+    backgroundColor: SURFACE.panel,
+    borderBottom: SEAM,
     position: "relative",
     zIndex: 2,
+    "@media": { [PHONE]: { padding: "4px 6px" } },
+    selectors: {
+        // The loading light rides the seam itself (bottom: -1px). At rest
+        // under reduced motion it holds still at the centre.
+        "&[data-loading]::after": {
+            content: '""',
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: "-1px",
+            height: "1px",
+            backgroundImage: `linear-gradient(90deg, transparent, ${vars.color.cobalt}, transparent)`,
+            backgroundSize: "28% 100%",
+            backgroundRepeat: "no-repeat",
+            backgroundPosition: "50% 0",
+            animation: `${seamRun} 1100ms ${EASE.travel} infinite`,
+            pointerEvents: "none",
+        },
+    },
 });
 
+// Back, forward, reload and tab search, then the omnibox.
 export const urlbar = style({
-    display: "flex",
+    display: "grid",
+    gridTemplateColumns: "repeat(4, auto) minmax(0, 1fr)",
     alignItems: "center",
     gap: "2px",
-    height: "40px",
-    flex: 1,
+    height: "36px",
     minWidth: 0,
 });
 
-// A low keycap standing on the terrace. A disabled one (no history to go back
-// to) stays seated and dim rather than rising.
-const chromeBtn = blend(KEYCAP, {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    width: "32px",
-    height: "32px",
-    borderRadius: "9px",
-    border: "none",
-    cursor: "pointer",
-    flexShrink: 0,
-    padding: 0,
-    color: vars.color.snowmelt,
+const chromeBtn = blend(KEY_ICON, {
+    "@media": { [PHONE]: { width: "30px", height: "36px" } },
     selectors: {
-        "&:hover:not(:disabled)": { color: vars.color.firn },
         "&:focus-visible": {
-            outline: `1px solid ${vars.color.cobalt}`,
+            outline: `2px solid ${vars.color.cobalt}`,
             outlineOffset: "1px",
         },
     },
@@ -356,124 +322,139 @@ export const urlbarNavBtnDim = style({
 globalStyle(`.${urlbarNavBtn}:disabled`, { opacity: 0.35, cursor: "default" });
 
 export const urlbarOmniboxWrap = style({
-    flex: 1,
     minWidth: 0,
     position: "relative",
     margin: "0 6px",
-});
-
-export const urlbarOmnibox = style(
-    blend(WELL, {
-        flex: 1,
-        boxSizing: "border-box",
-        display: "flex",
-        alignItems: "center",
-        gap: "7px",
-        height: "34px",
-        borderRadius: "10px",
-        padding: "0 10px",
-    }),
-);
-
-// Stays lit while its suggestions are open, not only while the input has
-// focus, so the well and the list read as one open control.
-export const urlbarOmniboxFocus = style({ boxShadow: WELL_FOCUS });
-
-export const urlbarLock = style({
-    display: "flex",
-    alignItems: "center",
-    color: vars.color.juniper,
-    flexShrink: 0,
-});
-
-export const urlbarInput = style({
-    flex: 1,
-    minWidth: 0,
-    border: "none",
-    background: "transparent",
-    color: vars.color.firn,
-    fontSize: "12.5px",
-    fontFamily: FONT_SANS,
-    outline: "none",
-    caretColor: vars.color.cobalt,
-    padding: "0 2px",
-    selectors: {
-        "&::selection": {
-            background: `color-mix(in srgb, ${vars.color.cobalt} 28%, transparent)`,
+    "@media": {
+        [PHONE]: {
+            margin: "0 2px",
+            selectors: {
+                "&:focus-within": {
+                    position: "absolute",
+                    inset: "4px 4px auto",
+                    zIndex: 3,
+                },
+            },
         },
-        "&::placeholder": { color: vars.color.ash },
-        "&[placeholder]:not(:focus)::placeholder": { opacity: 1 },
-        "&:focus-visible": { outline: "none" },
     },
 });
 
+export const urlbarOmnibox = style(
+    blend(FIELD, {
+        boxSizing: "border-box",
+        display: "grid",
+        gridTemplateColumns: "minmax(0, 1fr) auto",
+        alignItems: "center",
+        gap: "8px",
+        height: "32px",
+        minHeight: 0,
+        padding: "0 4px 0 10px",
+        "@media": { [PHONE]: { padding: "0 4px 0 6px", gap: "4px" } },
+    }),
+);
+
+export const urlbarOmniboxFocus = style(FIELD_FOCUS);
+
+export const urlbarLock = style({
+    display: "grid",
+    placeItems: "center",
+    color: vars.color.juniper,
+});
+
+// The lock shows on a loaded page; the input keeps the flexible track.
+globalStyle(`${urlbarOmnibox}:has(> .${urlbarLock})`, {
+    gridTemplateColumns: "auto minmax(0, 1fr) auto",
+});
+
+export const urlbarInput = style(
+    blend(DATA, {
+        minWidth: 0,
+        border: "none",
+        background: "transparent",
+        color: vars.color.firn,
+        fontSize: "13px",
+        fontFamily: FONT_SANS,
+        outline: "none",
+        caretColor: vars.color.cobalt,
+        padding: 0,
+        selectors: {
+            "&::selection": { background: alpha(vars.color.cobalt, 30) },
+            // The prompt is a sentence, not an address.
+            "&::placeholder": {
+                color: vars.color.ash,
+                opacity: 1,
+                fontVariationSettings: '"MONO" 0, "CASL" 0',
+            },
+            "&:focus-visible": { outline: "none" },
+        },
+    }),
+);
+
 export const urlbarGoBtn = style({
     position: "relative",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    width: "20px",
-    height: "20px",
+    display: "grid",
+    placeItems: "center",
+    width: "26px",
+    height: "24px",
     border: "none",
-    borderRadius: "6px",
+    borderRadius: RADIUS.control,
     background: "transparent",
     color: vars.color.ash,
     cursor: "pointer",
     padding: 0,
-    flexShrink: 0,
-    transition: `background ${T_FAST}, color ${T_FAST}`,
-    transitionDuration: "0.1s",
+    transition: `background-color ${QUICK}, color ${QUICK}`,
+    "@media": {
+        "(max-width: 355px)": {
+            selectors: {
+                [`.${urlbarInput}:placeholder-shown:not(:focus) + &`]: {
+                    display: "none",
+                },
+            },
+        },
+    },
     selectors: {
         "&::after": hitArea(),
-        "&:hover": { color: vars.color.cobalt },
+        "&:hover": {
+            color: vars.color.firn,
+            backgroundColor: SURFACE.raised,
+        },
         "&:focus-visible": {
-            outline: `1px solid ${vars.color.cobalt}`,
+            outline: `2px solid ${vars.color.cobalt}`,
             outlineOffset: "1px",
         },
     },
 });
 
 export const urlbarSuggestions = style(
-    blend(PLATE, {
+    blend(MENU, {
         position: "absolute",
         boxSizing: "border-box",
-        top: "calc(100% + 8px)",
-        borderRadius: "14px",
+        top: "calc(100% + 4px)",
         left: 0,
         right: 0,
         listStyle: "none",
         margin: 0,
-        padding: "6px",
         zIndex: 100,
-        animation: `${suggInAnim} 0.18s cubic-bezier(0.22, 1, 0.36, 1) both`,
-        animationDuration: "0.18s",
     }),
 );
 
 export const urlbarSuggestionRow = style(
-    blend(ROW_LIFT, {
-        padding: "8px 10px",
-        fontSize: "12.5px",
-        color: vars.color.snowmelt,
-        cursor: "pointer",
+    blend(MENU_ITEM, {
+        display: "block",
+        width: "auto",
+        lineHeight: "32px",
         whiteSpace: "nowrap",
         overflow: "hidden",
         textOverflow: "ellipsis",
-        selectors: {
-            "&:hover, &:focus-within": { color: vars.color.firn },
-        },
     }),
 );
 
 export const urlbarHistoryRow = style(
-    blend(ROW_LIFT, {
-        display: "flex",
-        alignItems: "center",
-        gap: "9px",
-        padding: "6px 10px",
-        fontSize: "12.5px",
-        fontFamily: "inherit",
-        cursor: "pointer",
+    blend(MENU_ITEM, {
+        gridTemplateColumns: "auto minmax(0, 1fr)",
+        width: "auto",
+        minHeight: "40px",
+        padding: "4px 10px",
     }),
 );
 
@@ -481,16 +462,13 @@ export const urlbarHistoryFavicon = style({
     width: "14px",
     height: "14px",
     objectFit: "contain",
-    flexShrink: 0,
     color: vars.color.ash,
 });
 
 export const urlbarHistoryInfo = style({
-    flex: 1,
     minWidth: 0,
-    display: "flex",
-    flexDirection: "column",
-    gap: "1px",
+    display: "grid",
+    gap: "2px",
 });
 
 export const urlbarHistoryTitle = style({
@@ -498,41 +476,36 @@ export const urlbarHistoryTitle = style({
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: "12.5px",
+    fontSize: "13px",
 });
 
-export const urlbarHistoryUrl = style({
-    ...ANNO,
-    color: vars.color.snowmelt,
-    whiteSpace: "nowrap",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    display: "block",
-});
+export const urlbarHistoryUrl = style(
+    blend(DATA, {
+        display: "block",
+        fontSize: "12px",
+        color: vars.color.ash,
+        whiteSpace: "nowrap",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+    }),
+);
 
 export const urlbarSuggestionDivider = style({
     height: 0,
-    margin: "5px 4px",
-    borderTop: RULE.hair,
+    margin: "4px 6px",
+    borderTop: SEAM,
 });
 
-/* Viewport                                                              */
+/* Viewport */
 
 export const browserViewport = style({
-    flex: 1,
     minHeight: 0,
     position: "relative",
-    background: vars.color.stratum,
+    background: SURFACE.ground,
 });
 
-// Holds the tab frames only so the session recorder can be told to skip
-// them; the frames still lay out against browserViewport.
 export const browserFrames = style({ display: "contents" });
 
-// Dark so an internal page does not flash white before it paints. A web page
-// with no background of its own still gets a white canvas: :root declares
-// color-scheme dark (global.css.ts), and the browser paints an opaque canvas
-// in any frame whose document scheme differs from the embedder.
 export const browserFrame = style({
     position: "absolute",
     inset: 0,
@@ -541,7 +514,7 @@ export const browserFrame = style({
     border: "none",
     visibility: "hidden",
     pointerEvents: "none",
-    background: vars.color.stratum,
+    background: SURFACE.ground,
 });
 
 export const browserFrameActive = style({
@@ -551,10 +524,9 @@ export const browserFrameActive = style({
 
 export const browserEmpty = style(
     blend(GROUND, {
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
+        display: "grid",
+        placeContent: "center",
+        justifyItems: "center",
         height: "100%",
         gap: "16px",
         color: vars.color.ash,
@@ -564,22 +536,4 @@ export const browserEmpty = style(
 
 globalStyle(`.${browserEmpty} p`, { margin: 0, color: vars.color.snowmelt });
 
-export const browserEmptyButton = style(
-    blend(KEY_COBALT, {
-        padding: "10px 18px",
-        border: "none",
-        borderRadius: "10px",
-        cursor: "pointer",
-        fontFamily: FONT_SANS,
-        fontSize: "13px",
-        transition: LIFT,
-    }),
-);
-
-globalStyle(`.${tabClose}`, {
-    "@media": { "(hover: none)": { opacity: 1, pointerEvents: "auto" } },
-});
-
-globalStyle(`.${urlbarNavBtn}`, {
-    "@media": { "(max-width: 600px)": { width: "28px", height: "36px" } },
-});
+export const browserEmptyButton = style(KEY_PRIMARY);

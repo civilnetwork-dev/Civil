@@ -57,16 +57,22 @@ never drift out of register:
 3. **Face**: glyph stroke in `currentColor` on top.
 
 On glyph hover, control hover, or control keyboard focus, face and rim lift
-further 0.35 up-left, extrusion stays; solid deepens (260ms). Each glyph
-plays own act once (`gestures` in `icons.css.ts`) on all three layers, by
-transform and stroke-dash only (no `d` morphs since the line set): arrows dash,
-close blades shear, tick wipes and redraws (`pathLength="1"`), socket
-blinks, bookmark loads and snaps (skew + stretch), lid flips, shackle
-unlocks, knob pops, globe meridians turn, apps tiles iris round, faders
-ripple, dots wave, out-arrow leaves via its corner, returns via opposite.
-Rim runs 90ms behind face, extrusion 30ms behind, so copies part mid-act
-like exposures of one motion, restack on landing. Hover waits 80ms first,
-so pointer crossing toolbar starts nothing. Once started, act plays to end:
+further 0.35 up-left, extrusion stays; solid deepens (200ms, `EASE.out`, same
+arrival curve keys and rows use). Each glyph plays own act once (`gestures`
+in `icons.css.ts`) on all three layers together, so solid moves as one
+piece. Act = one gesture on one idea, by transform and stroke-dash only (no
+`d` morphs since the line set): arrows nudge 2px their way and hold, reload
+and clock hand make one full turn, plus and close turn a quarter, ban slash
+and link turn half, apps tiles change places a quarter turn round centre,
+globe meridian flips through edge-on, shackle lifts, lid tips, puzzle piece
+slides out, alert tilts, socket shrinks, bookmark pulls long from top edge,
+faders ripple right one after next, panel bar folds toward its edge, dots hop
+in turn, out-arrow leaves via its corner and returns via opposite, tick wipes
+and redraws (`pathLength="1"`). Every leg runs on travel curve
+(`EASE.travel`): slow off mark, docks hard, like seam light; nothing bounces,
+wobbles or overshoots. Out-and-back acts travel to 38%, hold to 62%, travel
+home. Default 440ms, turns 560–640ms. Hover waits 80ms first, so pointer
+crossing toolbar starts nothing. Once started, act plays to end:
 `lib/acts.ts` latches `data-act` on glyph at first frame, clears when last
 part ends; stylesheet matches latch like hover, so leaving mid-act never
 snaps to rest. Every act starts/ends at rest: part shows drawing while

@@ -1,4 +1,3 @@
-/// <reference types="@mercuryworkshop/scramjet-controller" />
 import {
     engineNames,
     PROXY_PREFIX,
@@ -198,6 +197,7 @@ function createController(
             prefix: PROXY_PREFIX,
             scramjetPath: runtimeScripts.engine,
             injectPath: runtimeScripts.frame,
+            rewriteWorkerPath: runtimeScripts.rewriter,
             wasmPath: runtimeScripts.wasm,
             virtualWasmPath: engineNames.wasmScript,
             codec,

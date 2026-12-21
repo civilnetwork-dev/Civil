@@ -35,8 +35,10 @@ globalStyle(
 );
 
 globalStyle("html, body", {
-    backgroundColor: vars.color.stratum,
-    overflowX: "hidden",
+    backgroundColor: vars.color.basalt,
+    // Hidden makes body a scroll container and strands the sticky rail above
+    // the viewport when a settings link scrolls the document.
+    overflowX: "clip",
 });
 
 // The app is dark-only; native controls (number spinners, checkboxes, date
@@ -45,8 +47,11 @@ globalStyle(":root", { colorScheme: "dark" });
 
 globalStyle("body", {
     fontFamily: FONT_SANS,
+    fontSize: "14px",
     color: vars.color.firn,
     lineHeight: 1.5,
+    // Recursive's sans: linear, not casual, not mono, unless a recipe asks.
+    fontVariationSettings: '"MONO" 0, "CASL" 0',
     WebkitFontSmoothing: "antialiased",
 });
 
@@ -54,6 +59,13 @@ globalStyle("::selection", {
     background: vars.color.cobalt,
     color: vars.color.basalt,
 });
+
+globalStyle("a", {
+    textUnderlineOffset: "3px",
+    textDecorationThickness: "1px",
+});
+
+globalStyle("input, textarea", { caretColor: vars.color.cobalt });
 
 globalStyle("button, input, textarea, select", {
     fontFamily: "inherit",
@@ -69,22 +81,16 @@ globalStyle("textarea", { resize: "none", fieldSizing: "content" });
 //
 // `:where()` drops the specificity to zero, so a component that draws its
 // own focus state (a field whose box turns cobalt, a row with its own ring)
-// wins regardless of stylesheet order. No border-radius here: an outline
-// already follows the element's own corners, and forcing one reshapes the
-// element itself (a focused input took its wrapper's pill shape and clipped
-// its caret).
+// wins regardless of stylesheet order.
 globalStyle(":where(*:focus-visible)", {
     outline: `2px solid ${vars.color.cobalt}`,
     outlineOffset: 2,
 });
 
-// A slim themed scrollbar rather than no scrollbar at all: long lists (the
-// restricted-domain list, history, bookmarks) otherwise give no indication
-// that there is anything below the fold. Chrome surfaces that need to hide
-// theirs set `scrollbarWidth: "none"` on their own container.
+// Scrollbars are a seam you can grab: hairline-thin at rest, ash on hover.
 globalStyle("*::-webkit-scrollbar", {
-    width: 10,
-    height: 10,
+    width: 9,
+    height: 9,
 });
 
 globalStyle("*::-webkit-scrollbar-track", {
@@ -93,13 +99,13 @@ globalStyle("*::-webkit-scrollbar-track", {
 
 globalStyle("*::-webkit-scrollbar-thumb", {
     backgroundColor: vars.color.talus,
-    borderRadius: 999,
-    border: "2px solid transparent",
+    borderRadius: "1px",
+    border: "3px solid transparent",
     backgroundClip: "content-box",
 });
 
 globalStyle("*::-webkit-scrollbar-thumb:hover", {
-    backgroundColor: vars.color.talus,
+    backgroundColor: vars.color.ash,
 });
 
 globalStyle("*::-webkit-scrollbar-corner", {

@@ -60,7 +60,7 @@ Hono app = whole backend. `@hono/node-server` adapts to `node:http` server, whic
 1. loads + validates env (`varlock/auto-load`, `.env.schema`);
 2. mounts PostHog relay (`misc/analytics/posthogProxy.ts`) before compression + 100 kB body limit, so capture payloads pass unparsed;
 3. mounts `misc/database` (better-auth at `/api/auth/*`, GraphQL at `/graphql`, visit tracking) + per-vendor middleware from `misc/filters/*`;
-4. serves proxy APIs (`/api/checkBanned`, `/api/banStatus`, `/api/extProxy`, others), Mercury Workshop runtimes direct from `node_modules` (`/scramjet`, `/scramjetController`, `/epoxy`, `/libcurl`, `/bareTransport`), `dist-config/`, `dist/client/`;
+4. serves proxy APIs (`/api/checkBanned`, `/api/banStatus`, `/api/extProxy`, others), Mercury Workshop runtimes direct from `node_modules` (`/scramjet`, `/epoxy`, `/libcurl`, `/bareTransport`), `dist-config/`, `dist/client/`;
 5. hands all other requests to SSR handler `vite build` emits at `dist/server/server.js`.
 
 `misc/http.ts` = route helpers. `clientIp` resolves visitor address like Express `trust proxy: 1`: socket peer, or behind `REVERSE_PROXY` last `x-forwarded-for` entry. `readJsonBody` returns `{}` for missing/malformed body.
@@ -84,7 +84,9 @@ SolidJS 2 (stable since 2.0.3, pinned exact) + TanStack Solid Router. Routes = f
 
 `misc/config/bundle.ts` builds these outside Vite with Rolldown: service worker (`service/sw.ts` → `sw.js`), `scramjet_init.js`. Both carry URL codec (`shared/xorCodec.ts`). Its `encode`/`decode` must stay self-contained: scramjet controller copies them into proxied frames as source text. Output format fixed: saved history + bookmarks hold encoded addresses. Bundler only strips types (Rolldown built-in); `tsc` type checks. Vite dev server no rebuild of these, so run `bun run build:configs` after editing `misc/config/`.
 
-Public names stay neutral because installed filter extensions scan them (`docs/research/`). Page loads engine through `/_runtime/*` (`shared/runtimeScripts.ts`); `misc/runtimeScripts.ts` renames engine globals, IndexedDB name, DOM attributes in served bytes (`neutralizeEngineNames`); proxied frames live under `PROXY_PREFIX`. Scramjet bump that adds an engine-named identifier fails `misc/runtimeScripts.test.ts`: extend the rename table, load a proxied page in a real browser, never leave upstream name. `$scramjet$` message keys (`$scramjet$data`, `$scramjet$messagetype`) stay: service worker + extension shim read them.
+Scramjet = `civilnetwork-dev/ScramJet-yuku` fork (Zig/WASM rewriters): one package `@mercuryworkshop/scramjet` holds engine, controller (page, frame, service-worker router) and rewrite worker, all in its `dist/`.
+
+Public names stay neutral because installed filter extensions scan them (`docs/research/`). Page and service worker load engine through `/_runtime/*` (`shared/runtimeScripts.ts`); `misc/runtimeScripts.ts` renames engine globals, IndexedDB + Cache Storage names, DOM attributes in served bytes (`neutralizeEngineNames`); proxied frames live under `PROXY_PREFIX`. `/_runtime/*` URLs carry no version, so every response there goes out `no-cache` with an ETag. Never reuse a name a build served without them (`start.js`, `engine.wasm`): browsers kept the old WASM under the new engine, and the e2e blocks' fresh profiles never see that. Scramjet bump that adds an engine-named identifier fails `misc/runtimeScripts.test.ts`: extend the rename table, load a proxied page in a real browser (`proxy-e2e` block), never leave upstream name. A rename must not catch another name sharing its start (`$scramjet$rewrite` is a helper global and a cache name's start), and a prefix the engine cuts by length keeps the upstream length (`engineNames.attribute`). `$scramjet$` message keys (`$scramjet$data`, `$scramjet$messagetype`) stay: service worker + extension shim read them.
 
 ### Styles
 
@@ -163,3 +165,31 @@ After `vite build`, `misc/vite/obfuscateAssets.ts` obfuscates `dist/client/_buil
 <!-- caveman-blocks:start -->
 Blocks: read .blocks/INDEX.md before writing a script.
 <!-- caveman-blocks:end -->
+
+<!-- gortex:communities:start -->
+## Community Skills
+
+| Area | Description | Explore |
+|------|-------------|---------|
+| Chrome Shim Resolved | 968 symbols | `analyze(operation:"communities", id:"community-114")` |
+| Wisp Len | 755 symbols | `analyze(operation:"communities", id:"community-351")` |
+| Wisp Conn | 322 symbols | `analyze(operation:"communities", id:"community-323")` |
+| Api 8 Dirs | 305 symbols | `analyze(operation:"communities", id:"community-292")` |
+| Wisp Browser 9 Dirs | 298 symbols | `analyze(operation:"communities", id:"community-223")` |
+| Tunnel 3 Dirs | 246 symbols | `analyze(operation:"communities", id:"community-295")` |
+| Blocks 1 Dirs Get | 218 symbols | `analyze(operation:"communities", id:"community-0")` |
+| Components 6 Dirs Usesetting | 215 symbols | `analyze(operation:"communities", id:"community-483")` |
+| Chrome Shim 14 Dirs Map | 204 symbols | `analyze(operation:"communities", id:"community-245")` |
+| Wisp Browser 2 Dirs Listenersserve | 162 symbols | `analyze(operation:"communities", id:"community-313")` |
+| Wisp Opts Config Conn | 154 symbols | `analyze(operation:"communities", id:"community-326")` |
+| Chrome Shim 14 Dirs Includes | 144 symbols | `analyze(operation:"communities", id:"community-204")` |
+| Chrome Shim 1 Dirs Resolve | 136 symbols | `analyze(operation:"communities", id:"community-69")` |
+| Wisp Opts Config Lib | 134 symbols | `analyze(operation:"communities", id:"community-320")` |
+| Database 11 Dirs | 133 symbols | `analyze(operation:"communities", id:"community-147")` |
+| Components 8 Dirs | 131 symbols | `analyze(operation:"communities", id:"community-65")` |
+| Api 2 Dirs Extensionsreadtext | 127 symbols | `analyze(operation:"communities", id:"community-405")` |
+| Chrome Shim Runrequeststage | 117 symbols | `analyze(operation:"communities", id:"community-80")` |
+| Chrome Shim 10 Dirs | 112 symbols | `analyze(operation:"communities", id:"community-576")` |
+| Components 11 Dirs | 103 symbols | `analyze(operation:"communities", id:"community-66")` |
+
+<!-- gortex:communities:end -->

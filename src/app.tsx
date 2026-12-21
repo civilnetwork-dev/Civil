@@ -3,22 +3,17 @@ import { RouterProvider } from "@tanstack/solid-router";
 import type { createRouter } from "./router";
 
 /**
- * IBM Plex Sans and IBM Plex Mono, one superfamily.
+ * Recursive, one variable family for prose and data.
  *
- * Rubik is a rounded geometric face: friendly, and working directly against a
- * language built from hairlines, square corners and measured rules. Plex was
- * drawn for technical documentation and its two cuts share a skeleton, so text
- * and data sit on the same rhythm instead of looking like two products.
- *
- * The sans is the variable cut: one file covering 100-700 rather than a
- * request per weight, which matters on the school networks this runs behind.
- * Plex Mono ships no variable version, so it takes the two weights the system
- * actually uses. Both are split by unicode-range, so a latin reader downloads
- * only the latin subset.
+ * Its `MONO` axis turns the sans into a mono on the same skeleton, so
+ * hostnames, timestamps and counts sit on the rhythm of the text around them
+ * instead of looking like a second product. The `mono` cut carries the weight
+ * and `MONO` axes in one file (72 KB for latin), lighter than the two Plex
+ * families it replaces, which matters on the school networks this runs
+ * behind. It is split by unicode-range, so a latin reader downloads only the
+ * latin subset.
  */
-import "@fontsource-variable/ibm-plex-sans/wght.css";
-import "@fontsource/ibm-plex-mono/latin-400.css";
-import "@fontsource/ibm-plex-mono/latin-500.css";
+import "@fontsource-variable/recursive/mono.css";
 import "~/styles/global.css";
 
 export default function App(props: {

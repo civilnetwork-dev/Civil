@@ -780,7 +780,10 @@ function UrlbarRow(props: {
 }) {
     const activeId = () => props.b.state.activeId();
     return (
-        <div class={s.urlbarRow}>
+        <div
+            class={s.urlbarRow}
+            data-loading={props.b.activeTab()?.isLoading ? "" : undefined}
+        >
             <UrlBar
                 value={props.b.activeUrl()}
                 canBack={props.b.tabHistory.canBack(activeId())}

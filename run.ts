@@ -15,6 +15,7 @@ import { compress } from "hono/compress";
 
 import { usePosthogProxy } from "./misc/analytics/posthogProxy";
 import {
+    bannedDomainsLoaded,
     createDatabaseMiddleware,
     getBannedDomains,
     initBannedDomains,
@@ -33,7 +34,7 @@ import { isPrivateHost } from "./misc/net";
 import { runtimeScriptRoutes } from "./misc/runtimeScripts";
 
 const mwModulePrefix = "node_modules/@mercuryworkshop";
-const { epoxyPath, libcurlPath, bareTransportPath, scramjetControllerPath } = {
+const { epoxyPath, libcurlPath, bareTransportPath } = {
     epoxyPath: resolve(
         import.meta.dirname,
         mwModulePrefix,
@@ -48,11 +49,6 @@ const { epoxyPath, libcurlPath, bareTransportPath, scramjetControllerPath } = {
         import.meta.dirname,
         mwModulePrefix,
         "bare-transport/dist",
-    ),
-    scramjetControllerPath: resolve(
-        import.meta.dirname,
-        mwModulePrefix,
-        "scramjet-controller/dist",
     ),
 };
 
@@ -311,11 +307,21 @@ app.get("/api/favicon", async c => {
     }
 });
 
+// The service worker asks once per host and keeps the answer, so only a
+// loaded list may give one: before it has, every host would pass. The list
+// loads once per start, so a verdict holds a day in any cache, shared caches
+// too, as it is the same for every user.
 app.all("/api/checkBanned/*", c => {
-    const url = c.req.query("url");
+    // older service workers send the whole URL, newer ones only its host
+    const host = c.req.query("host");
+    const url = host ? `https://${host}/` : c.req.query("url");
     if (!url) return c.json({ banned: false });
-    const matched = matchBannedDomain(url);
-    return c.json({ banned: matched !== null });
+    if (!bannedDomainsLoaded()) {
+        c.header("Cache-Control", "no-store");
+        return c.json({ banned: false }, 503);
+    }
+    c.header("Cache-Control", "public, max-age=86400");
+    return c.json({ banned: matchBannedDomain(url) !== null });
 });
 
 // Only an administrator bans (the GraphQL `banUser` mutation). A restricted
@@ -349,7 +355,6 @@ app.route("/", runtimeScriptRoutes);
 
 const servicePathMaps: Record<string, string> = {
     "/scramjet": scramjetPath,
-    "/scramjetController": scramjetControllerPath,
     "/epoxy": epoxyPath,
     "/libcurl": libcurlPath,
     "/bareTransport": bareTransportPath,

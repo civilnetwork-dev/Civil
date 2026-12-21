@@ -1,69 +1,60 @@
 import { style } from "@vanilla-extract/css";
 
-import { blend, GRAIN, KEYCAP, LIT } from "./material.css";
+import {
+    alpha,
+    blend,
+    DUR,
+    EASE,
+    KEY_ICON,
+    SEAM,
+    SURFACE,
+} from "./material.css";
 import { vars } from "./theme.css";
 
-const T_FAST = "0.1s ease";
-
-const alpha = (color: string, pct: number) =>
-    `color-mix(in srgb, ${color} ${pct}%, transparent)`;
-
 /**
- * The docked devtools: basalt bedrock with a scree toolbar ledge along its
- * edge, keycaps for the dock controls, and resize grips carved as grooves.
+ * Docked Chii devtools: a graphite panel under a seam header bar; the resize
+ * handle is a 4px hit zone whose seam turns cobalt on hover and drag.
  */
 export const panel = style({
     position: "absolute",
     zIndex: 10,
-    backgroundColor: vars.color.basalt,
-    backgroundImage: GRAIN,
-    display: "flex",
-    flexDirection: "column",
+    backgroundColor: SURFACE.ground,
     overflow: "hidden",
 });
 
+// Four dock keys, the spacer's free track, then detach and close.
 export const toolbar = style({
-    display: "flex",
+    display: "grid",
+    gridTemplateColumns: "repeat(4, auto) minmax(0, 1fr) auto auto",
     alignItems: "center",
     gap: "4px",
-    padding: "4px 6px",
-    backgroundColor: vars.color.scree,
-    backgroundImage: LIT,
-    boxShadow: `inset 0 1px 0 ${alpha(vars.color.firn, 8)}, 0 1px 0 ${alpha(vars.color.basalt, 80)}`,
-    flexShrink: 0,
-    minHeight: "30px",
+    padding: "0 8px",
+    backgroundColor: SURFACE.panel,
+    borderBottom: SEAM,
+    minHeight: "36px",
 });
 
-export const toolbarSpacer = style({
-    flex: 1,
-});
+export const toolbarSpacer = style({ minWidth: 0 });
 
-const dockKey = blend(KEYCAP, {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    width: "26px",
-    height: "22px",
-    border: "none",
-    borderRadius: "6px",
-    cursor: "pointer",
-    padding: 0,
-    flexShrink: 0,
-    color: vars.color.firn,
+const dockKey = blend(KEY_ICON, {
+    width: "28px",
+    height: "28px",
+    selectors: {
+        "&:focus-visible": {
+            outline: `2px solid ${vars.color.cobalt}`,
+            outlineOffset: "-2px",
+        },
+    },
 });
 
 export const dockBtn = style(dockKey);
 
-const DOCK_ON = `color-mix(in oklab, ${vars.color.cobalt} 26%, ${vars.color.scree})`;
-
 export const dockBtnActive = style({
-    backgroundColor: DOCK_ON,
-    backgroundImage: LIT,
+    backgroundColor: alpha(vars.color.cobalt, 14),
     color: vars.color.cobalt,
     selectors: {
         "&:hover:not(:disabled)": {
-            backgroundColor: DOCK_ON,
-            backgroundImage: LIT,
+            backgroundColor: alpha(vars.color.cobalt, 20),
             color: vars.color.cobalt,
         },
     },
@@ -73,47 +64,47 @@ export const detachBtn = style(dockKey);
 
 export const closeBtn = style(
     blend(dockKey, {
-        color: vars.color.ash,
         selectors: {
             "&:hover:not(:disabled)": { color: vars.color.wine },
         },
     }),
 );
 
-// Resize grips are grooves: a shadowed line beside a lit one, brightening to
-// talus under the pointer.
+// A 4px hit zone; the seam itself is drawn as a 1px line inside it.
 const grip = {
-    flexShrink: 0,
-    backgroundColor: vars.color.scree,
-    transition: `background-color ${T_FAST}`,
-    transitionDuration: "0.1s",
-    selectors: {
-        "&:hover": { backgroundColor: vars.color.talus },
-    },
+    backgroundColor: "transparent",
+    transition: `background-color ${DUR.instant} ${EASE.out}, box-shadow ${DUR.instant} ${EASE.out}`,
 } as const;
 
 export const dividerHoriz = style({
     ...grip,
     width: "100%",
-    height: "5px",
+    height: "4px",
     cursor: "row-resize",
-    boxShadow: `inset 0 1px 0 ${alpha(vars.color.firn, 8)}, inset 0 -1px 0 ${alpha(vars.color.basalt, 70)}`,
+    boxShadow: `inset 0 -1px 0 ${SURFACE.seam}`,
+    selectors: {
+        "&:hover": { boxShadow: `inset 0 -1px 0 ${vars.color.cobalt}` },
+    },
 });
 
 export const dividerVert = style({
     ...grip,
-    width: "5px",
+    width: "4px",
     height: "100%",
     cursor: "col-resize",
-    boxShadow: `inset 1px 0 0 ${alpha(vars.color.firn, 8)}, inset -1px 0 0 ${alpha(vars.color.basalt, 70)}`,
+    boxShadow: `inset -1px 0 0 ${SURFACE.seam}`,
+    selectors: {
+        "&:hover": { boxShadow: `inset -1px 0 0 ${vars.color.cobalt}` },
+    },
 });
 
 export const dividerDragging = style({
-    background: `${vars.color.cobalt} !important`,
+    boxShadow: `inset 0 0 0 4px ${vars.color.cobalt} !important`,
 });
 
 export const devtoolsFrame = style({
-    flex: 1,
+    width: "100%",
+    height: "100%",
     border: "none",
     minHeight: 0,
     minWidth: 0,

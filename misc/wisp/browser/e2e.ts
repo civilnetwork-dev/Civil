@@ -7,7 +7,7 @@
  * open a socket. Then the server's API as the app answers it: suggestions
  * and a favicon, the anonymous session Civil's server gave the page, and a
  * restricted site refused. Prints one JSON object; `--all` keeps every page
- * message.
+ * message and counts each one.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -90,8 +90,24 @@ const CHECKS = `(async () => {
 const ERRORS =
     /Content Security Policy|Trusted ?Type|Refused to|Uncaught|TypeError|wisp/i;
 
-function messages(events: DevToolsEvent[]): string[] {
-    const texts = events.flatMap(({ method, params: p }) => {
+/**
+ * A console call's text. The engine's logger writes `%c<caller>%c <message>`,
+ * where the caller can be a whole stack, then one CSS string per `%c`: keep
+ * the message.
+ */
+function consoleText(values: any[]): string {
+    const [format = "", ...rest] = values.map(a =>
+        String(a.value ?? a.description ?? ""),
+    );
+    const styles = format.match(/%c/g)?.length ?? 0;
+    return [
+        format.replace(/^%c[\s\S]*?%c ?/, "").replaceAll("%c", ""),
+        ...rest.slice(styles),
+    ].join(" ");
+}
+
+function texts(events: DevToolsEvent[]): string[] {
+    return events.flatMap(({ method, params: p }) => {
         if (method === "Runtime.exceptionThrown")
             return [
                 p.exceptionDetails?.exception?.description ??
@@ -100,15 +116,25 @@ function messages(events: DevToolsEvent[]): string[] {
             ];
         if (method === "Log.entryAdded") return [p.entry?.text ?? ""];
         if (method === "Runtime.consoleAPICalled")
-            return [
-                (p.args ?? [])
-                    .map((a: any) => a.value ?? a.description ?? "")
-                    .join(" "),
-            ];
+            return [consoleText(p.args ?? [])];
         return [];
     });
-    const kept = all ? texts : texts.filter(t => ERRORS.test(t));
+}
+
+function messages(events: DevToolsEvent[]): string[] {
+    const every = texts(events);
+    const kept = all ? every : every.filter(t => ERRORS.test(t));
     return kept.slice(0, all ? 40 : 8).map(t => t.slice(0, 300));
+}
+
+/** `--all`: how often each message came, by its first 80 characters. */
+function counts(events: DevToolsEvent[]): Record<string, number> {
+    const tally: Record<string, number> = {};
+    for (const t of texts(events)) {
+        const key = t.slice(0, 80);
+        tally[key] = (tally[key] ?? 0) + 1;
+    }
+    return tally;
 }
 
 /** The Web Bundle ID: the integrity block names it near the file's start. */
@@ -164,6 +190,7 @@ try {
             id: `isolated-app://${id}/`,
             checks,
             errors: messages(chrome.events),
+            ...(all && { counts: counts(chrome.events) }),
         }),
     );
 } finally {

@@ -13,10 +13,6 @@ import {
 } from "./config/shared/runtimeScripts";
 
 const root = resolve(import.meta.dirname, "..");
-const controllerDist = resolve(
-    root,
-    "node_modules/@mercuryworkshop/scramjet-controller/dist",
-);
 
 // The engine and controller bundles name themselves: `$scramjet` and
 // `$scramjetController` on the window, a `__scramjet_controller` IndexedDB
@@ -39,30 +35,26 @@ const renames: [pattern: RegExp, name: string][] = [
     // Each is written and read inside the engine bundle only.
     [/scramjet-frame-/g, engineNames.frameName],
     [/x-scramjet-/g, engineNames.header],
+    // The service worker half caches rewritten subresources in Cache Storage,
+    // whose names an extension lists with `caches.keys()` the way Aristotle
+    // lists `indexedDB.databases()`. The `-` keeps `$scramjet$rewrite`, the
+    // engine's `rewritefn` global, out of it: scramjetInit.ts renames that one.
+    [/\$scramjet\$rewrite-/g, "rt-rewrite-"],
     // Debug and error hooks the engine leaves on every proxied window.
     [/\$scramerr/g, "$rtErr"],
     [/\$scramdbg/g, "$rtDbg"],
     [/\$scramitize/g, "$rtFlag"],
 ];
 
-// The engine's CSS rewriter matches `url(` with the RegExp modifier group
-// `(?i:url)`. iOS 18 WebKit has no modifier groups and rejects the whole
-// engine bundle at parse time, so no tab on any iOS 18 browser can load a
-// site. Character classes match the same text and add no capture group.
 const syntaxRewrites: [pattern: RegExp, replacement: string][] = [
-    [/\(\?i:url\)/g, "[uU][rR][lL]"],
     // unrewriteUrl takes back only http(s) proxy URLs. Civil as an Isolated
     // Web App (`bun run build:iwa`) lives at isolated-app://, so the engine
     // handed its own proxied URLs back undecoded, and the fetch handler
     // refused every request as same-origin. The prefix's scheme counts too;
-    // on http(s) nothing changes. runtimeScripts.test.ts checks both still match.
+    // on http(s) nothing changes. runtimeScripts.test.ts checks it still matches.
     [
-        /(\(0,(\w+)\.(\w+)\)\(e,"http:"\)\|\|\(0,\2\.\3\)\(e,"https:"\))(\)\)return""==e\|\|\w+\.error\("unrewriteurl: unexpected url")/g,
-        "$1||(0,$2.$3)(e,t.prefix.href)$4",
-    ],
-    [
-        /(let (\w+)=\w+\(e\);if\(!\2\|\|"http:"!=\2\.protocol&&"https:"!=\2\.protocol)(\)return e;if\(!\(0,\w+\.\w+\)\(\2\.href,t\.prefix\.href\)\))/g,
-        "$1&&$2.protocol!=t.prefix.protocol$3",
+        /(\(([\w$]+)\(e,`http:`\)\|\|\2\(e,`https:`\))(\)\{let ([\w$]+)=[\w$]+\(e\);if\(!\4\|\|\4\.protocol!=`http:`&&\4\.protocol!=`https:`)(\)return e;if\(!\2\(\4\.href,t\.prefix\.href\)\))/g,
+        "$1||$2(e,t.prefix.href)$3&&$4.protocol!=t.prefix.protocol$5",
     ],
 ];
 
@@ -75,18 +67,26 @@ export function neutralizeEngineNames(source: string): string {
 
 const bundles = {
     [runtimeScripts.engine]: resolve(scramjetPath, "scramjet.js"),
-    [runtimeScripts.controller]: resolve(controllerDist, "controller.api.js"),
-    [runtimeScripts.frame]: resolve(controllerDist, "controller.inject.js"),
+    [runtimeScripts.controller]: resolve(scramjetPath, "controller.api.js"),
+    [runtimeScripts.frame]: resolve(scramjetPath, "controller.inject.js"),
+    [runtimeScripts.router]: resolve(scramjetPath, "controller.sw.js"),
+    [runtimeScripts.rewriter]: resolve(scramjetPath, "rewrite.worker.js"),
 };
 
 // iboss 1.0.170/1.0.200 flags a page when any script src contains an engine
 // token. Serve the bytes directly: a redirect would expose the old URL.
 export const runtimeScriptRoutes = new Hono();
+// No URL here carries a version, so every response revalidates. With
+// Last-Modified alone a browser reuses a copy for a tenth of its age, which
+// paired an old WASM with a new engine (see config/shared/runtimeScripts.ts).
+runtimeScriptRoutes.use("/_runtime/*", etag(), async (c, next) => {
+    await next();
+    c.header("cache-control", "no-cache");
+});
 for (const [url, path] of Object.entries(bundles)) {
     let body: Promise<string> | undefined;
-    runtimeScriptRoutes.get(url, etag(), async c => {
+    runtimeScriptRoutes.get(url, async c => {
         body ??= readFile(path, "utf8").then(neutralizeEngineNames);
-        c.header("cache-control", "no-cache");
         c.header("content-type", "text/javascript; charset=utf-8");
         return c.body(await body);
     });

@@ -30,15 +30,19 @@ describe("NewTabPage", () => {
         expect(
             container.querySelector('svg[aria-label="Civil Proxy"]'),
         ).not.toBeNull();
+        // The destinations live in the rail, which New Tab shares with every
+        // interior page (DESIGN.md, Layout).
         const links = [
-            ...container.querySelectorAll('nav[aria-label="Your browser"] a'),
+            ...container.querySelectorAll('nav[aria-label="Civil"] a'),
         ];
-        expect(links.map(link => link.getAttribute("href"))).toEqual([
-            "/apps",
-            "/bookmarks",
-            "/history",
-            "/extensions",
-        ]);
+        expect(links.map(link => link.getAttribute("href"))).toEqual(
+            expect.arrayContaining([
+                "/apps",
+                "/bookmarks",
+                "/history",
+                "/extensions",
+            ]),
+        );
         expect(
             container.querySelector('a[href="/checkFilters"]'),
         ).not.toBeNull();

@@ -113,12 +113,14 @@
         "@mercuryworkshop/epoxy-tls",
         "@mercuryworkshop/epoxy-transport",
         "@mercuryworkshop/libcurl-transport",
-        "@mercuryworkshop/scramjet-controller",
         "fake-indexeddb",
         "rollup-plugin-visualizer",
         // the Isolated Web App build's bundle writer and signer (misc/wisp/browser/vite.ts)
         "wbn",
-        "wbn-sign"
+        "wbn-sign",
+        // the brand pipeline (.claude/rules/brand.md) regenerates the
+        // wordmark's caps from this font file; the UI itself sets Recursive
+        "@fontsource-variable/ibm-plex-sans"
     ],
 
     // Modules whose exports are a deliberate public surface rather than a set

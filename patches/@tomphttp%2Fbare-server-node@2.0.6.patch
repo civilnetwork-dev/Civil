@@ -13,3 +13,42 @@ index 7812fab9d1d92ab56992ea930d4d9e4144fff999..3ed09338aae6b973a454daba3d5bb8a4
          }
          else
              res.end();
+diff --git a/dist/requestUtil.js b/dist/requestUtil.js
+index 1ce2db8b670898cfae23035f2ff94efb7cf65925..9795f2b8f87cb7cd7ca1d08532e8165e5f2709bb 100644
+--- a/dist/requestUtil.js	
++++ b/dist/requestUtil.js	
+@@ -12,6 +12,10 @@ const ws_1 = __importDefault(require("ws"));
+ const BareServer_js_1 = require("./BareServer.js");
+ exports.nullMethod = ['GET', 'HEAD'];
+ exports.nullBodyStatus = [101, 204, 205, 304];
++// node:http (and Bun's copy) fails a response whose headers pass 16 KB with
++// "Parse Error: Header overflow", and YouTube's are about 20 KB. Take what
++// Chrome takes, 256 KB.
++const maxHeaderSize = 256 * 1024;
+ function randomHex(byteLength) {
+     const bytes = new Uint8Array(byteLength);
+     (0, node_crypto_1.getRandomValues)(bytes);
+@@ -63,6 +67,7 @@ async function bareFetch(request, signal, requestHeaders, remote, options) {
+         localAddress: options.localAddress,
+         family: options.family,
+         lookup: options.lookup,
++        maxHeaderSize,
+     };
+     let outgoing;
+     // NodeJS will convert the URL into HTTP options automatically
+@@ -109,6 +114,7 @@ async function bareUpgradeFetch(request, signal, requestHeaders, remote, options
+         localAddress: options.localAddress,
+         family: options.family,
+         lookup: options.lookup,
++        maxHeaderSize,
+     };
+     let outgoing;
+     // NodeJS will convert the URL into HTTP options automatically
+@@ -152,6 +158,7 @@ async function webSocketFetch(request, requestHeaders, remote, protocols, option
+         localAddress: options.localAddress,
+         family: options.family,
+         lookup: options.lookup,
++        maxHeaderSize,
+     };
+     let outgoing;
+     if (remote.protocol === 'wss:')

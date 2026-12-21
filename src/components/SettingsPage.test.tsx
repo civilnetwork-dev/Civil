@@ -113,6 +113,45 @@ describe("SettingsPage", () => {
     });
 });
 
+// Captures the section observer so a test can report what is in view.
+class FakeObserver {
+    static last: FakeObserver | undefined;
+    observed: Element[] = [];
+    constructor(
+        readonly report: (
+            entries: Partial<IntersectionObserverEntry>[],
+        ) => void,
+    ) {
+        FakeObserver.last = this;
+    }
+    observe(el: Element) {
+        this.observed.push(el);
+    }
+    disconnect() {}
+}
+
+describe("SettingsPage section nav", () => {
+    it("marks the first section in view as current", async () => {
+        vi.stubGlobal("IntersectionObserver", FakeObserver);
+        const { container, unmount } = renderSolid(() => <SettingsPage />);
+        const section = (id: string) =>
+            FakeObserver.last!.observed.find(el => el.id === id)!;
+        FakeObserver.last!.report([
+            { target: section("history"), isIntersecting: true },
+            { target: section("connection"), isIntersecting: true },
+        ]);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        const current = container.querySelectorAll(
+            'nav[aria-label="Settings sections"] a[aria-current]',
+        );
+        expect([...current].map(a => a.getAttribute("href"))).toEqual([
+            "#connection",
+        ]);
+        unmount();
+        vi.unstubAllGlobals();
+    });
+});
+
 describe("SettingsPage search", () => {
     it("refuses a custom search address without %s", async () => {
         const { container, unmount } = renderSolid(() => <SettingsPage />);

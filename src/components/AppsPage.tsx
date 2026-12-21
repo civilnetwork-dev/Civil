@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, flush, Show } from "solid-js";
 
 import { apps, appsAdd, appsRemove } from "~/api/apps";
-import { IconApps, IconClose, IconPlus, IconWorld } from "~/components/icons";
+import { IconApps, IconClose, IconPlus } from "~/components/icons";
 import Anno from "~/components/schematic/Anno";
 import Field from "~/components/schematic/Field";
 import Sheet from "~/components/schematic/Sheet";
@@ -27,9 +27,9 @@ function AppIcon(props: { icon: string | null; name: string }) {
         <Show
             when={props.icon && !failed()}
             fallback={
-                <div class={s.iconFallback}>
-                    <IconWorld size={24} />
-                </div>
+                <span class={s.iconFallback} aria-hidden="true">
+                    {Array.from(props.name.trim())[0]?.toUpperCase()}
+                </span>
             }
         >
             <img
@@ -164,7 +164,7 @@ function AppTile(props: { app: CivilApp }) {
 function NoApps() {
     return (
         <div class={s.empty}>
-            <Specimen icon={IconApps} tint="stone" size={64} />
+            <Specimen icon={IconApps} tint="stone" size={36} />
             <Anno muted>
                 Nothing pinned yet. Add a site above, or pin one from the shelf
                 below.

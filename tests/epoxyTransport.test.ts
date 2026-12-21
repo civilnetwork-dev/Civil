@@ -75,6 +75,8 @@ function wispPacket(type: number, stream: number, payload: Uint8Array) {
 
 /** A Wisp server that refuses every WebSocket upgrade with a 400. */
 class RefusingWispSocket {
+    /** What the remote site answers every request on a stream with. */
+    response = "HTTP/1.1 400 Bad Request\r\ncontent-length: 0\r\n\r\n";
     readyState = 0;
     binaryType = "blob";
     onopen: ((event: Event) => void) | null = null;
@@ -99,9 +101,7 @@ class RefusingWispSocket {
         const stream = new DataView(frame.buffer).getUint32(1, true);
         // The first DATA frame on a stream is the upgrade request.
         if (frame[0] !== 2) return;
-        const refusal = new TextEncoder().encode(
-            "HTTP/1.1 400 Bad Request\r\ncontent-length: 0\r\n\r\n",
-        );
+        const refusal = new TextEncoder().encode(this.response);
         setTimeout(() =>
             this.onmessage?.({
                 data: wispPacket(2, stream, refusal),
@@ -183,5 +183,85 @@ describe("epoxy transport when a site refuses a WebSocket", () => {
         });
 
         expect(unhandled).toEqual([]);
+    });
+});
+
+/** A Wisp server whose sites answer 200, and whose connection can drop. */
+class DroppingWispSocket extends RefusingWispSocket {
+    static opened: DroppingWispSocket[] = [];
+    override response =
+        "HTTP/1.1 200 OK\r\nconnection: close\r\ncontent-length: 0\r\n\r\n";
+
+    constructor() {
+        super();
+        DroppingWispSocket.opened.push(this);
+    }
+
+    /** A proxy's idle timeout or a server restart ends the connection. */
+    drop() {
+        this.readyState = 3;
+        this.onclose?.();
+    }
+}
+
+/** A transport that served one request, then lost its Wisp connection. */
+async function droppedTransport() {
+    DroppingWispSocket.opened = [];
+    vi.stubGlobal("WebSocket", DroppingWispSocket);
+    const { default: EpoxyTransport } =
+        await import("@mercuryworkshop/epoxy-transport");
+    const transport = new EpoxyTransport({ wisp: "ws://127.0.0.1:1/" });
+    await transport.init();
+    const get = async () =>
+        (
+            await transport.request(
+                new URL("http://example.com/"),
+                "GET",
+                null,
+                [],
+                undefined,
+            )
+        ).status;
+
+    expect(await get()).toBe(200);
+    DroppingWispSocket.opened[0]!.drop();
+    return { transport, get };
+}
+
+/**
+ * epoxy-tls keeps the multiplexor of a Wisp connection that dropped (a
+ * proxy's idle timeout, a server restart), so after a tab sat in the
+ * background every request failed with "Wisp(MuxTaskEnded)" until a reload.
+ */
+describe("epoxy transport after its Wisp connection drops", () => {
+    it("reconnects once for all the requests that find it dead", async () => {
+        const { get } = await droppedTransport();
+
+        expect(await Promise.all([get(), get(), get()])).toEqual([
+            200, 200, 200,
+        ]);
+        expect(await get()).toBe(200);
+        expect(DroppingWispSocket.opened).toHaveLength(2);
+    });
+
+    it("reconnects when a page's WebSocket finds it dead", async () => {
+        const { transport, get } = await droppedTransport();
+
+        const onerror = vi.fn();
+        transport.connect(
+            new URL("ws://example.com/"),
+            [],
+            [],
+            () => {},
+            () => {},
+            () => {},
+            onerror,
+        );
+        await vi.waitFor(() =>
+            expect(DroppingWispSocket.opened).toHaveLength(2),
+        );
+        expect(String(onerror.mock.calls[0]?.[0])).toContain("MuxTaskEnded");
+        expect(await get()).toBe(200);
+        expect(DroppingWispSocket.opened).toHaveLength(2);
     });
 });

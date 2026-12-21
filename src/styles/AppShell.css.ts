@@ -1,157 +1,167 @@
-import { style } from "@vanilla-extract/css";
+import { globalStyle, style } from "@vanilla-extract/css";
 
-import { alpha, blend, DUR, EASE, GROUND } from "./material.css";
-import { FONT_SANS } from "./schematic.css";
+import {
+    alpha,
+    blend,
+    DUR,
+    EASE,
+    FLOW,
+    KEY_SECONDARY,
+    RADIUS,
+    SEAM,
+    SURFACE,
+} from "./material.css";
 import { vars } from "./theme.css";
 
-/**
- * Calm Strata: the sidebar is flat stone with one hairline edge, like the
- * reference apps the owner chose, and keeps its depth for the one signature
- * moment it has, the lit door that marks where you are.
- *
- * Rows sit on a 38px pitch (36px row, 2px gap); the door's travel below is
- * that pitch, so the two must change together.
- */
-const ROW = 36;
-const PITCH = 38;
 const PHONE = "screen and (max-width: 720px)";
+const ROW_H = 36;
+const ROW_GAP = 2;
+const RAIL_PAD = 10;
 
-export const shell = style(
-    blend(GROUND, {
-        display: "grid",
-        gridTemplateColumns: "236px minmax(0, 1fr)",
-        minHeight: "100svh",
-        color: vars.color.firn,
-        fontFamily: FONT_SANS,
-        "@media": {
-            // The page row takes the height a short page leaves over; as two
-            // auto rows, the nav row grew with it (327px on an empty History).
-            [PHONE]: {
-                gridTemplateColumns: "minmax(0, 1fr)",
-                gridTemplateRows: "auto 1fr",
-            },
+/**
+ * The frame every Civil page sits in: a panel rail of destinations beside
+ * the page, split from it by one seam. That seam carries the seam light.
+ */
+export const shell = style({
+    display: "grid",
+    gridTemplateColumns: "220px minmax(0, 1fr)",
+    minHeight: "100svh",
+    backgroundColor: SURFACE.ground,
+    "@media": {
+        [PHONE]: {
+            gridTemplateColumns: "minmax(0, 1fr)",
+            // Short pages stretched the top bar to half the screen.
+            gridTemplateRows: "auto 1fr",
         },
-    }),
-);
+    },
+});
 
 export const sidebar = style({
     position: "sticky",
     top: 0,
-    height: "100svh",
-    // A grid item defaults to its min-content width; on the phone the nav row
-    // would then widen the one column past the screen instead of scrolling.
-    minWidth: 0,
-    display: "flex",
-    flexDirection: "column",
-    gap: "18px",
-    padding: "18px 12px 14px",
-    background: alpha(vars.color.basalt, 70),
-    borderRight: `1px solid ${alpha(vars.color.talus, 45)}`,
     zIndex: 2,
+    // Brand, destinations, then the foot pinned to the bottom of the rail.
+    display: "grid",
+    gridTemplateRows: "auto minmax(0, 1fr) auto",
+    height: "100svh",
+    padding: `14px ${RAIL_PAD}px`,
+    backgroundColor: SURFACE.panel,
+    borderRight: SEAM,
     "@media": {
         [PHONE]: {
-            position: "static",
             height: "auto",
-            flexDirection: "row",
+            gridTemplateColumns: "minmax(0, 1fr) auto",
+            gridTemplateRows: "none",
             alignItems: "center",
-            gap: "6px",
-            padding: "10px 12px",
-            overflowX: "auto",
+            gap: "10px",
+            padding: "10px 16px",
             borderRight: "none",
-            borderBottom: `1px solid ${alpha(vars.color.talus, 45)}`,
+            borderBottom: SEAM,
         },
     },
 });
 
 export const brand = style({
-    display: "inline-flex",
-    alignSelf: "flex-start",
-    padding: "6px 10px 12px",
-    borderRadius: "8px",
-    selectors: {
-        "&:focus-visible": {
-            outline: `2px solid ${vars.color.cobalt}`,
-            outlineOffset: "2px",
-        },
-    },
+    display: "grid",
+    alignItems: "center",
+    justifyContent: "start",
+    padding: "4px 8px 18px",
+    borderRadius: RADIUS.control,
     "@media": {
-        [PHONE]: { flexShrink: 0, padding: "4px 8px 4px 2px" },
+        [PHONE]: { padding: "4px 0" },
     },
 });
+
+export const pagesButton = style(
+    blend(KEY_SECONDARY, {
+        display: "none",
+        "@media": { [PHONE]: { display: "inline-grid", minHeight: "36px" } },
+    }),
+);
 
 export const places = style({
     position: "relative",
-    display: "flex",
-    flexDirection: "column",
-    gap: `${PITCH - ROW}px`,
-    flex: 1,
-    "@media": { [PHONE]: { flexDirection: "row", flex: "none", gap: "4px" } },
+    display: "grid",
+    alignContent: "start",
+    gap: `${ROW_GAP}px`,
+    "@media": {
+        [PHONE]: {
+            gridColumn: "1 / -1",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            paddingTop: "6px",
+        },
+    },
 });
 
 export const row = style({
+    ...FLOW,
     position: "relative",
-    zIndex: 1,
-    display: "flex",
-    alignItems: "center",
     gap: "10px",
-    height: `${ROW}px`,
-    padding: "0 12px 0 16px",
-    borderRadius: "10px",
+    height: `${ROW_H}px`,
+    padding: "0 10px",
+    borderRadius: RADIUS.control,
     color: vars.color.snowmelt,
-    fontSize: "14px",
-    fontWeight: 500,
+    fontSize: "13px",
+    fontWeight: 520,
     textDecoration: "none",
-    whiteSpace: "nowrap",
-    transition: `background-color 160ms ${EASE.standard}, color 160ms ${EASE.standard}`,
+    transition: `background-color ${DUR.instant} ${EASE.out}, color ${DUR.instant} ${EASE.out}`,
     selectors: {
         "&:hover": {
-            backgroundColor: alpha(vars.color.scree, 70),
+            backgroundColor: SURFACE.raised,
             color: vars.color.firn,
         },
         '&[aria-current="page"]': {
-            backgroundColor: vars.color.scree,
+            backgroundColor: alpha(vars.color.cobalt, 9),
             color: vars.color.firn,
         },
-        "&:focus-visible": {
-            outline: `2px solid ${vars.color.cobalt}`,
-            outlineOffset: "-2px",
-        },
     },
-    "@media": { [PHONE]: { flexShrink: 0, height: "34px", padding: "0 12px" } },
+    "@media": { [PHONE]: { height: "44px" } },
 });
 
 export const rowIcon = style({
     color: vars.color.ash,
-    transition: `color 160ms ${EASE.standard}`,
+    transition: `color ${DUR.instant} ${EASE.out}`,
     selectors: {
-        [`${row}:hover &`]: { color: vars.color.firn },
+        [`${row}:hover &`]: { color: vars.color.snowmelt },
         [`${row}[aria-current="page"] &`]: { color: vars.color.cobalt },
     },
 });
 
-// The Doorway's door: as wide as its quadrant head, standing in the active
-// row's left margin and travelling one pitch per row.
+/**
+ * Seam light: a cobalt segment riding the seam between rail and page, level
+ * with the current row. It travels on one axis only, slow off the mark and
+ * docking hard, from the row the last page left (AppShell's useDoor).
+ */
 export const door = style({
     position: "absolute",
-    zIndex: 2,
-    left: "5px",
-    top: `${(ROW - 16) / 2}px`,
-    width: "6px",
-    height: "16px",
-    borderTopLeftRadius: "6px",
-    background: vars.color.cobalt,
-    transform: `translateY(calc(var(--door) * ${PITCH}px))`,
-    transition: `transform ${DUR.lift} ${EASE.enter}, opacity ${DUR.base} ${EASE.standard}`,
-    selectors: { "&[data-hidden]": { opacity: 0 } },
+    top: `${(ROW_H - 20) / 2}px`,
+    right: `-${RAIL_PAD + 1}px`,
+    width: "2px",
+    height: "20px",
+    backgroundColor: vars.color.cobalt,
+    transform: `translateY(calc(var(--door) * ${ROW_H + ROW_GAP}px))`,
+    transition: `transform ${DUR.travel} ${EASE.travel}`,
+    pointerEvents: "none",
+    selectors: {
+        "&[data-hidden]": { display: "none" },
+    },
     "@media": { [PHONE]: { display: "none" } },
 });
 
 export const foot = style({
-    display: "flex",
-    flexDirection: "column",
-    paddingTop: "12px",
-    borderTop: `1px solid ${alpha(vars.color.talus, 35)}`,
-    "@media": { [PHONE]: { paddingTop: 0, borderTop: "none" } },
+    paddingTop: "10px",
+    borderTop: SEAM,
+    "@media": {
+        [PHONE]: {
+            gridColumn: "1 / -1",
+            paddingTop: "6px",
+        },
+    },
 });
 
 export const main = style({ minWidth: 0 });
+
+// On a phone the rail folds into a top bar; the Pages key discloses it.
+globalStyle(`${pagesButton}:not([aria-expanded="true"]) ~ div`, {
+    "@media": { [PHONE]: { display: "none" } },
+});

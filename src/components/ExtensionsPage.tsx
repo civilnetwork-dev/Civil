@@ -12,11 +12,11 @@ import {
 import {
     IconClose,
     IconLink,
-    IconLoader,
     IconPuzzle,
     IconRefresh,
     IconUpload,
 } from "~/components/icons";
+import OrbitalLoader from "~/components/OrbitalLoader";
 import Anno from "~/components/schematic/Anno";
 import Rule from "~/components/schematic/Rule";
 import Sheet from "~/components/schematic/Sheet";
@@ -336,7 +336,7 @@ function ExtensionsTitle(props: {
                                 </>
                             }
                         >
-                            <IconLoader size={13} /> Checking…
+                            <OrbitalLoader size={13} /> Checking…
                         </Show>
                     </button>
                 </div>
@@ -379,7 +379,7 @@ function InstallIntake(props: { installer: ReturnType<typeof useInstaller> }) {
                         </>
                     }
                 >
-                    <IconLoader size={13} /> Installing…
+                    <OrbitalLoader size={13} /> Installing…
                 </Show>
             </button>
             <label class={s.uploadLabel}>

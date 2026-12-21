@@ -1,14 +1,18 @@
 import { globalStyle, style } from "@vanilla-extract/css";
 
-import { blend, edge, PLATE, ROW_LIFT, SHADE, UNSPOOL } from "./material.css";
+import {
+    alpha,
+    blend,
+    DATA,
+    MENU,
+    MENU_ITEM,
+    SURFACE,
+    LEAD_FILL,
+} from "./material.css";
 import { FONT_SANS } from "./schematic.css";
 import { vars } from "./theme.css";
 
-/**
- * A small menu laid over the page: a slab that settles into place, with 6px
- * inset rows that lift under the pointer. Rows are left-aligned on a fixed
- * icon gutter so labels line up whether or not a row carries a glyph.
- */
+/** Context menu: a raised MENU panel of rows split by seam lines. */
 
 export const iframeCover = style({
     position: "fixed",
@@ -18,9 +22,7 @@ export const iframeCover = style({
     pointerEvents: "all",
 });
 
-const sheet = blend(PLATE, {
-    borderRadius: "14px",
-    padding: "6px",
+const sheet = blend(MENU, {
     fontFamily: FONT_SANS,
     fontSize: "13px",
     color: vars.color.firn,
@@ -31,67 +33,46 @@ export const menu = style(
     blend(sheet, {
         position: "fixed",
         zIndex: 9999,
-        width: "220px",
+        width: "224px",
         transformOrigin: "top left",
-        // Opened at the pointer, so no trigger wears the bar: the menu unspools
-        // from its top left corner alone (material.css.ts).
-        animation: UNSPOOL.left,
     }),
 );
 
 export const menuItem = style(
-    blend(ROW_LIFT, {
-        display: "flex",
-        alignItems: "center",
-        gap: "10px",
-        width: "100%",
+    blend(MENU_ITEM, LEAD_FILL, {
         boxSizing: "border-box",
-        padding: "7px 10px",
-        borderRadius: "8px",
-        border: "none",
-        background: "transparent",
-        color: vars.color.firn,
-        cursor: "pointer",
         selectors: {
-            // Pressed, the chip settles back into the slab: its bands tuck
-            // under it (same two slots as the hover, so it slides, not pops).
-            "&:active": {
-                boxShadow: `${SHADE.lip}, ${edge(0, undefined, undefined, SHADE.near, 2)}`,
-                transitionDuration: "90ms",
+            "&:focus-visible": {
+                outline: `2px solid ${vars.color.cobalt}`,
+                outlineOffset: "-2px",
             },
         },
     }),
 );
 
-const WINE_ROW = `color-mix(in oklab, ${vars.color.wine} 18%, ${vars.color.scree})`;
-
 export const menuItemDanger = style({
     color: vars.color.wine,
     selectors: {
         "&:hover, &:focus-within": {
-            backgroundColor: WINE_ROW,
-            backgroundImage: "none",
+            backgroundColor: alpha(vars.color.wine, 14),
+            color: vars.color.wine,
         },
     },
 });
 
-// Always rendered, so a row without a glyph keeps its label on the gutter.
 export const menuItemIcon = style({
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
+    display: "grid",
+    placeItems: "center",
     width: "16px",
     height: "16px",
-    flexShrink: 0,
     color: vars.color.ash,
     selectors: {
-        [`.${menuItem}:hover &`]: { color: "inherit" },
+        [`.${menuItem}:hover &`]: { color: vars.color.firn },
         [`.${menuItemDanger} &`]: { color: "inherit" },
     },
 });
 
 export const menuItemLabel = style({
-    flex: 1,
     minWidth: 0,
     color: "inherit",
     whiteSpace: "nowrap",
@@ -100,29 +81,23 @@ export const menuItemLabel = style({
 });
 
 export const menuItemShortcut = style({
-    fontSize: "12px",
+    ...DATA,
+    fontSize: "11.5px",
     color: vars.color.ash,
-    marginLeft: "auto",
     paddingLeft: "16px",
-    flexShrink: 0,
 });
 
-// A groove across the slab: shadowed above, lit below.
 export const separator = style({
-    height: 0,
-    margin: "5px 4px 6px",
-    borderTop: `1px solid color-mix(in srgb, ${vars.color.basalt} 60%, transparent)`,
-    boxShadow: `0 1px 0 color-mix(in srgb, ${vars.color.firn} 6%, transparent)`,
+    height: "1px",
+    margin: "4px -4px",
+    backgroundColor: SURFACE.seam,
     pointerEvents: "none",
-    flexShrink: 0,
 });
 
 export const subMenuArrow = style({
     fontSize: "12px",
     color: vars.color.ash,
-    marginLeft: "auto",
     paddingLeft: "16px",
-    flexShrink: 0,
     lineHeight: 1,
 });
 
@@ -130,10 +105,10 @@ export const subMenu = style(
     blend(sheet, {
         display: "none",
         position: "absolute",
-        top: "-7px",
+        top: "-5px",
         left: "100%",
-        marginLeft: "6px",
-        width: "200px",
+        marginLeft: "4px",
+        width: "204px",
         zIndex: 10000,
     }),
 );

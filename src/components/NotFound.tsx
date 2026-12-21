@@ -1,6 +1,8 @@
 import { PROXY_PREFIX } from "$config/shared/runtimeScripts";
 import { createSignal, onSettled, Show } from "solid-js";
 
+import OrbitalLoader from "~/components/OrbitalLoader";
+
 import * as s from "~/styles/NotFound.css";
 
 const RETRY_KEY = "__civil_proxy_retry";
@@ -65,6 +67,7 @@ export default function NotFound() {
             fallback={
                 <div class={s.notFoundRoot}>
                     <main class={s.notFoundContent}>
+                        <OrbitalLoader size={22} />
                         <p class={s.notFoundSubtitle}>Reconnecting…</p>
                     </main>
                 </div>

@@ -23,12 +23,12 @@ import { vars } from "../src/styles/theme.css";
  */
 describe("font stacks", () => {
     it("leads FONT_MONO with the webfont and closes with the generic family", () => {
-        expect(FONT_MONO.startsWith('"IBM Plex Mono"')).toBe(true);
+        expect(FONT_MONO.startsWith('"Recursive Variable"')).toBe(true);
         expect(FONT_MONO.endsWith("monospace")).toBe(true);
     });
 
     it("leads FONT_SANS with the webfont and closes with the generic family", () => {
-        expect(FONT_SANS.startsWith('"IBM Plex Sans Variable"')).toBe(true);
+        expect(FONT_SANS.startsWith('"Recursive Variable"')).toBe(true);
         expect(FONT_SANS.endsWith("sans-serif")).toBe(true);
     });
 

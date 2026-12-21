@@ -1,6 +1,7 @@
 import { createSignal, For, onSettled, Show } from "solid-js";
 
-import { IconBan, IconLoader } from "~/components/icons";
+import { IconBan } from "~/components/icons";
+import OrbitalLoader from "~/components/OrbitalLoader";
 import Rule from "~/components/schematic/Rule";
 import Sheet from "~/components/schematic/Sheet";
 import TitleBlock from "~/components/schematic/TitleBlock";
@@ -230,7 +231,7 @@ export default function BanInfoPage() {
 
             <Show when={list.loading()}>
                 <span class={s.note.loading}>
-                    <IconLoader size={14} class={s.spin} />
+                    <OrbitalLoader size={14} />
                     Loading the list…
                 </span>
             </Show>

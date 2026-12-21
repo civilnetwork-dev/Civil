@@ -1,27 +1,24 @@
 import { keyframes, style } from "@vanilla-extract/css";
 
 import {
+    alpha,
     blend,
-    edge,
-    KEYCAP_FACE,
-    LIT,
-    PLATE,
-    ROW_LIFT,
-    SHADE,
-    WELL,
-    UNSPOOL,
+    DATA,
+    DUR,
+    EASE,
+    FIELD,
+    MENU,
+    MENU_ITEM,
+    RADIUS,
+    SEAM,
+    SURFACE,
+    FLOW,
+    LEAD_FILL,
 } from "./material.css";
-import { ANNO, FONT_MONO, FONT_SANS } from "./schematic.css";
+import { FONT_SANS } from "./schematic.css";
 import { vars } from "./theme.css";
 
-/**
- * The tab switcher: a slab that rises over a dimmed page, with its search
- * carved into the top of it. Each tab is a row on the slab that lifts under
- * the pointer; the keyboard hints in the footer are real little keycaps.
- * Addresses stay in the annotation tier.
- */
-
-const T_POOF = "0.22s cubic-bezier(0.55, 0, 1, 0.45)";
+/** Tab switcher: a MENU panel with a FIELD on top and MENU_ITEM results. */
 
 const backdropIn = keyframes({
     from: { opacity: 0 },
@@ -33,173 +30,129 @@ const backdropOut = keyframes({
     to: { opacity: 0 },
 });
 
-// The slab rises into place from just below where it settles.
-
 const panelOut = keyframes({
-    from: { opacity: 1, transform: "translateY(0)" },
-    to: { opacity: 0, transform: "translateY(4px)" },
+    from: { opacity: 1, transform: "translate3d(0, 0, 0)" },
+    to: { opacity: 0, transform: "translate3d(0, -4px, 0)" },
 });
+
+const EXIT = `${DUR.instant} ${EASE.exit} forwards`;
 
 export const backdrop = style({
     position: "fixed",
     inset: 0,
     zIndex: 10000,
-    // A plain dim, not a blurred one. DESIGN.md forbids `backdrop-filter` and
-    // names the reason: the target hardware is low-end school Chromebooks,
-    // where compositing a blurred backdrop every frame is among the most
-    // expensive things a page can do. A darker scrim separates the panel from
-    // the page just as clearly and costs nothing.
-    background: `color-mix(in srgb, ${vars.color.basalt} 78%, transparent)`,
-    display: "flex",
-    alignItems: "flex-start",
+    background: alpha(vars.color.basalt, 70),
+    display: "grid",
+    alignContent: "start",
     justifyContent: "center",
-    paddingTop: "15vh",
-    animation: `${backdropIn} 0.18s ease both`,
-    animationDuration: "0.18s",
+    paddingTop: "14vh",
+    animation: `${backdropIn} ${DUR.quick} ${EASE.out} both`,
 });
 
 export const backdropLeaving = style({
-    animation: `${backdropOut} ${T_POOF} forwards`,
-    animationDuration: "0.22s",
+    animation: `${backdropOut} ${EXIT}`,
 });
 
 export const panel = style(
-    blend(PLATE, {
-        width: "min(580px, 92vw)",
-        borderRadius: "16px",
+    blend(MENU, {
+        position: "relative",
+        width: "min(588px, 92vw)",
+        padding: 0,
         overflow: "hidden",
-        display: "flex",
-        flexDirection: "column",
-        // The switcher sits mid-screen, so it unspools from its top centre.
-        animation: UNSPOOL.center,
+        display: "grid",
     }),
 );
 
 export const panelLeaving = style({
-    animation: `${panelOut} ${T_POOF} forwards`,
-    animationDuration: "0.22s",
+    animation: `${panelOut} ${EXIT}`,
 });
 
 export const inputRow = style(
-    blend(WELL, {
-        display: "flex",
-        alignItems: "center",
+    blend(FIELD, LEAD_FILL, {
         gap: "10px",
-        margin: "10px 10px 6px",
-        padding: "12px 14px",
-        borderRadius: "12px",
+        margin: "8px",
+        minHeight: "40px",
+        padding: "0 12px",
     }),
 );
 
 export const searchIcon = style({
-    color: vars.color.cobalt,
-    flexShrink: 0,
-    display: "flex",
-    alignItems: "center",
+    color: vars.color.ash,
+    display: "grid",
+    placeItems: "center",
+    selectors: {
+        [`${inputRow}:focus-within &`]: { color: vars.color.cobalt },
+    },
 });
 
 export const input = style({
-    flex: 1,
+    minWidth: 0,
     background: "transparent",
     border: "none",
     outline: "none",
     color: vars.color.firn,
-    fontSize: "15px",
+    fontSize: "14px",
     fontFamily: FONT_SANS,
-    fontWeight: 400,
     caretColor: vars.color.cobalt,
     selectors: {
-        // The panel is the focused control; a second ring inside its header
-        // row reads as a box within a box.
         "&:focus-visible": { outline: "none" },
         "&::placeholder": { color: vars.color.ash },
-        "&::selection": {
-            background: `color-mix(in srgb, ${vars.color.cobalt} 28%, transparent)`,
-        },
+        "&::selection": { background: alpha(vars.color.cobalt, 28) },
     },
 });
 
 export const hint = style({
-    fontSize: "12px",
+    ...DATA,
     color: vars.color.ash,
-    flexShrink: 0,
-    fontFamily: FONT_SANS,
-    letterSpacing: "0.02em",
 });
 
 export const results = style({
     overflowY: "auto",
     maxHeight: "360px",
-    padding: "4px 8px 10px",
-    display: "flex",
-    flexDirection: "column",
-    gap: "2px",
-    // The list rarely ends on a row boundary, so the overflow used to slice a
-    // row cleanly in half against the footer - and with the scrollbar hidden
-    // there was nothing to read as "this scrolls" either. Fading the last few
-    // pixels turns that cut into an intentional edge and hints at more below.
-    maskImage:
-        "linear-gradient(to bottom, #000 calc(100% - 24px), transparent 100%)",
-    WebkitMaskImage:
-        "linear-gradient(to bottom, #000 calc(100% - 24px), transparent 100%)",
+    padding: "0 4px 4px",
+    display: "grid",
+    gap: "1px",
     selectors: {
         "&:empty": { display: "none" },
-        "&::-webkit-scrollbar": { display: "none" },
     },
 });
 
 export const resultItem = style(
-    blend(ROW_LIFT, {
-        display: "flex",
-        alignItems: "center",
-        gap: "10px",
-        padding: "9px 10px",
-        cursor: "pointer",
+    blend(MENU_ITEM, LEAD_FILL, {
+        minHeight: "40px",
+        padding: "4px 10px",
     }),
 );
 
-const COBALT_ROW = `color-mix(in oklab, ${vars.color.cobalt} 22%, ${vars.color.scree})`;
-
-// The keyboard's row is lifted and tinted cobalt, so the selection reads as a
-// raised chip whether or not the pointer is anywhere near it.
 export const resultItemActive = style({
-    backgroundColor: COBALT_ROW,
-    backgroundImage: LIT,
-    boxShadow: `${SHADE.lip}, ${edge(2)}`,
+    backgroundColor: alpha(vars.color.cobalt, 14),
+    color: vars.color.firn,
     selectors: {
-        "&:hover": {
-            backgroundColor: COBALT_ROW,
-            backgroundImage: LIT,
-        },
+        "&:hover": { backgroundColor: alpha(vars.color.cobalt, 18) },
     },
 });
 
 export const resultItemCurrent = style({
-    background: `color-mix(in srgb, ${vars.color.basalt} 35%, transparent)`,
+    boxShadow: `inset 0 0 0 1px ${SURFACE.seamStrong}`,
 });
 
 export const favicon = style({
     width: "16px",
     height: "16px",
     objectFit: "contain",
-    flexShrink: 0,
 });
 
 export const faviconFallback = style({
     width: "16px",
     height: "16px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
+    display: "grid",
+    placeItems: "center",
     color: vars.color.ash,
 });
 
 export const resultText = style({
-    flex: 1,
     minWidth: 0,
-    display: "flex",
-    flexDirection: "column",
+    display: "grid",
     gap: "1px",
 });
 
@@ -214,8 +167,9 @@ export const resultTitle = style({
 });
 
 export const resultUrl = style({
-    ...ANNO,
-    color: vars.color.snowmelt,
+    ...DATA,
+    fontSize: "11.5px",
+    color: vars.color.ash,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
@@ -223,23 +177,21 @@ export const resultUrl = style({
 
 export const matchMark = style({
     color: vars.color.cobalt,
-    fontWeight: 700,
-    background: `color-mix(in srgb, ${vars.color.cobalt} 14%, transparent)`,
-    padding: "0 1px",
+    fontWeight: 600,
+    background: "none",
 });
 
 export const tabBadge = style({
-    ...ANNO,
-    padding: "1px 7px",
-    flexShrink: 0,
-    border: `0.5px solid color-mix(in srgb, ${vars.color.cobalt} 45%, transparent)`,
-    borderRadius: "999px",
-    color: vars.color.cobalt,
-    boxShadow: SHADE.lip,
+    ...DATA,
+    fontSize: "11px",
+    padding: "1px 6px",
+    border: SEAM,
+    borderRadius: RADIUS.chip,
+    color: vars.color.snowmelt,
 });
 
 export const emptyState = style({
-    padding: "28px 16px",
+    padding: "24px 16px",
     textAlign: "center",
     color: vars.color.ash,
     fontSize: "13px",
@@ -247,35 +199,32 @@ export const emptyState = style({
 });
 
 export const footer = style({
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "flex-end",
+    ...FLOW,
+    justifyContent: "end",
     gap: "16px",
-    padding: "10px 16px 12px",
-    borderTop: `1px solid color-mix(in srgb, ${vars.color.basalt} 55%, transparent)`,
-    boxShadow: `inset 0 1px 0 color-mix(in srgb, ${vars.color.firn} 5%, transparent)`,
+    padding: "8px 12px",
+    borderTop: SEAM,
 });
 
 export const footerKey = style({
-    display: "inline-flex",
+    display: "inline-grid",
+    gridAutoFlow: "column",
     alignItems: "center",
-    gap: "4px",
+    gap: "6px",
     fontSize: "12px",
     color: vars.color.ash,
     fontFamily: FONT_SANS,
 });
 
-// Not pressable, but drawn as the key it names: a keycap one band high.
-export const kbd = style(
-    blend(KEYCAP_FACE, {
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        borderRadius: "5px",
-        padding: "0 6px 1px",
-        fontSize: "12px",
-        fontFamily: FONT_MONO,
-        color: vars.color.firn,
-        lineHeight: 1.6,
-    }),
-);
+export const kbd = style({
+    ...DATA,
+    display: "inline-grid",
+    placeItems: "center",
+    minWidth: "20px",
+    padding: "0 5px",
+    fontSize: "11.5px",
+    color: vars.color.snowmelt,
+    lineHeight: 1.6,
+    border: `1px solid ${SURFACE.seamStrong}`,
+    borderRadius: RADIUS.chip,
+});

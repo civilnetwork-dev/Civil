@@ -3,12 +3,9 @@ import { Show } from "solid-js";
 import * as s from "~/styles/schematic.css";
 
 /**
- * A labelled hairline: the signature element of the language.
- *
- * The label sits inline with the line rather than above it, the way a
- * dimension callout does on a drawing, so a section heading costs one row
- * instead of three. `caps` adds the short perpendicular ticks that mark a
- * measured span.
+ * A labelled alpine survey hairline: the label sits inline with a single-pass
+ * SVG contour etch (`stroke-dashoffset` draw-on), framed by diamond fiducial
+ * end-ticks when `caps` is set.
  */
 export default function Rule(props: {
     label?: string;
@@ -24,10 +21,21 @@ export default function Rule(props: {
             <Show when={props.caps}>
                 <span class={s.ruleCap} aria-hidden="true" />
             </Show>
-            <span
+            <svg
                 class={props.weight === "major" ? s.ruleLineMajor : s.ruleLine}
+                viewBox="0 0 100 4"
+                preserveAspectRatio="none"
+                fill="none"
                 aria-hidden="true"
-            />
+            >
+                <line
+                    x1="0"
+                    y1="2"
+                    x2="100"
+                    y2="2"
+                    vector-effect="non-scaling-stroke"
+                />
+            </svg>
             <Show when={props.caps}>
                 <span class={s.ruleCap} aria-hidden="true" />
             </Show>

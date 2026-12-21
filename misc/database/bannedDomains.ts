@@ -18,6 +18,11 @@ export async function initBannedDomains(): Promise<void> {
     }
 }
 
+/** Until the list has loaded, every host passes. */
+export function bannedDomainsLoaded(): boolean {
+    return BANNED_DOMAINS.size > 0;
+}
+
 export function getBannedDomains(): string[] {
     return [...BANNED_DOMAINS];
 }

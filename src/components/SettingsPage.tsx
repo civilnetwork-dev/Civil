@@ -1060,6 +1060,53 @@ function SetupSection(props: { page: Page; hist: HistoryControls }) {
     );
 }
 
+/**
+ * The section links. The one whose section sits in the top of the viewport
+ * carries the seam light (`aria-current`).
+ */
+function JumpNav(props: { account: boolean }) {
+    const [current, setCurrent] = createSignal("");
+    onSettled(() => {
+        if (typeof IntersectionObserver === "undefined") return;
+        const inView = new Set<string>();
+        const observer = new IntersectionObserver(
+            entries => {
+                for (const entry of entries) {
+                    if (entry.isIntersecting) inView.add(entry.target.id);
+                    else inView.delete(entry.target.id);
+                }
+                const first = SECTIONS.find(([id]) => inView.has(id));
+                if (first) setCurrent(first[0]);
+            },
+            { rootMargin: "0px 0px -60% 0px" },
+        );
+        for (const [id] of SECTIONS) {
+            const section = document.getElementById(id);
+            if (section) observer.observe(section);
+        }
+        return () => observer.disconnect();
+    });
+    return (
+        <nav class={s.jump} aria-label="Settings sections">
+            <For
+                each={SECTIONS.filter(
+                    ([id]) => id !== "account" || props.account,
+                )}
+            >
+                {([id, title]) => (
+                    <a
+                        class={schematic.chip}
+                        href={`#${id}`}
+                        aria-current={current() === id ? "location" : undefined}
+                    >
+                        {title}
+                    </a>
+                )}
+            </For>
+        </nav>
+    );
+}
+
 export default function SettingsPage() {
     const [note, setNote] = createSignal("");
     const save = <K extends SettingKey>(key: K, value: SettingValue<K>) => {
@@ -1080,19 +1127,7 @@ export default function SettingsPage() {
                 {note()}
             </p>
 
-            <nav class={s.jump} aria-label="Settings sections">
-                <For
-                    each={SECTIONS.filter(
-                        ([id]) => id !== "account" || classLinkAvailable(),
-                    )}
-                >
-                    {([id, title]) => (
-                        <a class={schematic.chip} href={`#${id}`}>
-                            {title}
-                        </a>
-                    )}
-                </For>
-            </nav>
+            <JumpNav account={classLinkAvailable()} />
 
             <Section
                 id="account"

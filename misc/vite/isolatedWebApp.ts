@@ -73,10 +73,6 @@ export function civilIsolatedWebApp(): Plugin {
             { dir: "dist/client" },
             { dir: "dist-config" },
             {
-                dir: `${transports}/scramjet-controller/dist`,
-                at: "/scramjetController",
-            },
-            {
                 dir: `${transports}/epoxy-transport/dist`,
                 at: runtimeAssets.epoxy,
             },

@@ -1,75 +1,72 @@
 import { globalStyle, style } from "@vanilla-extract/css";
 
-import { blend, GRAIN, hitArea, KEYCAP, PEBBLE } from "./material.css";
-import { ANNO, FONT_SANS } from "./schematic.css";
+import {
+    blend,
+    DATA,
+    DUR,
+    EASE,
+    hitArea,
+    KEY_ICON,
+    KEY_QUIET,
+    SEAM,
+    SURFACE,
+    FLOW,
+} from "./material.css";
+import { FONT_SANS } from "./schematic.css";
 import { vars } from "./theme.css";
 
 /**
- * The bookmarks shelf: the last band of the terrace, holding a row of
- * pebbles. It shares the address row's scree plane; the chrome's cliff edge
- * below it is what separates toolbar from page, so it draws no rule of its
- * own.
+ * Bookmarks strip: a 30px panel band under a seam. Collapses automatically
+ * when empty with no action.
  */
 
 export const bar = style({
-    display: "flex",
-    alignItems: "center",
-    gap: "4px",
-    height: "34px",
-    padding: "0 8px 4px",
-    backgroundColor: vars.color.scree,
-    backgroundImage: GRAIN,
+    ...FLOW,
+    // Bookmarks keep their width and the strip scrolls, never squeezes them.
+    gridAutoColumns: "max-content",
+    gap: "2px",
+    height: "30px",
+    padding: "0 8px",
+    backgroundColor: SURFACE.panel,
+    borderBottom: SEAM,
     overflowX: "auto",
     overflowY: "hidden",
-    flexShrink: 0,
     selectors: {
         "&::-webkit-scrollbar": { display: "none" },
     },
 });
 
 export const bookmark = style(
-    blend(PEBBLE, {
-        display: "flex",
-        alignItems: "center",
+    blend(KEY_QUIET, {
         gap: "6px",
-        padding: "0 9px",
-        height: "24px",
-        borderRadius: "8px",
-        cursor: "pointer",
-        color: vars.color.firn,
-        border: "none",
-        fontSize: "12px",
+        height: "26px",
+        minHeight: 0,
+        padding: "0 8px",
+        fontSize: "12.5px",
         fontFamily: FONT_SANS,
-        fontWeight: 400,
-        whiteSpace: "nowrap",
-        flexShrink: 0,
-        maxWidth: "170px",
+        fontWeight: 450,
+        maxWidth: "176px",
         selectors: {
-            // The chip is shorter than a comfortable target, so the pointer
-            // target is expanded without changing how the chip looks.
             "&::after": hitArea(),
             "&:focus-visible": {
-                outline: `1px solid ${vars.color.cobalt}`,
-                outlineOffset: "1px",
+                outline: `2px solid ${vars.color.cobalt}`,
+                outlineOffset: "-1px",
             },
         },
     }),
 );
 
 export const bookmarkFavicon = style({
-    width: "12px",
-    height: "12px",
+    width: "14px",
+    height: "14px",
     objectFit: "contain",
-    flexShrink: 0,
 });
 
 export const bookmarkFaviconFallback = style({
-    width: "12px",
-    height: "12px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
+    width: "14px",
+    height: "14px",
+    display: "grid",
+    placeItems: "center",
     color: vars.color.ash,
 });
 
@@ -77,25 +74,14 @@ export const bookmarkLabel = style({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    flex: 1,
     minWidth: 0,
 });
 
-/**
- * Hidden until the chip is hovered or holds focus, but with opacity, not
- * `display: none`. Display-none removes an element from the tab order
- * outright, so this control was unreachable by keyboard entirely: there was no
- * sequence of keys that could delete a bookmark from the bar. `pointer-events`
- * is what stops an invisible button from swallowing clicks meant for the chip.
- */
 export const bookmarkRemove = style({
-    // Sits above the chip's expanded hit-area overlay, which would otherwise
-    // paint over it and swallow the click.
     position: "relative",
     zIndex: 1,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
+    display: "grid",
+    placeItems: "center",
     width: "14px",
     height: "14px",
     background: "transparent",
@@ -103,17 +89,15 @@ export const bookmarkRemove = style({
     color: vars.color.ash,
     cursor: "pointer",
     padding: 0,
-    flexShrink: 0,
     opacity: 0,
     pointerEvents: "none",
-    transition: "color 0.1s ease, opacity 0.1s ease",
-    transitionDuration: "0.1s",
+    transition: `color ${DUR.instant} ${EASE.out}, opacity ${DUR.instant} ${EASE.out}`,
     selectors: {
         "&:hover": { color: vars.color.wine },
         "&:focus-visible": {
             opacity: 1,
             pointerEvents: "auto",
-            outline: `1px solid ${vars.color.cobalt}`,
+            outline: `2px solid ${vars.color.cobalt}`,
             outlineOffset: "1px",
         },
     },
@@ -124,50 +108,41 @@ globalStyle(
     { opacity: 1, pointerEvents: "auto" },
 );
 
-// Touch has no hover to reveal the control, so it is always available there.
 globalStyle(`.${bookmarkRemove}`, {
     "@media": {
         "(hover: none)": { opacity: 1, pointerEvents: "auto" },
     },
 });
 
-// A groove cut into the shelf: shadowed on one side, lit on the other.
 export const separator = style({
-    width: 0,
+    width: "1px",
     height: "14px",
-    borderLeft: `1px solid color-mix(in srgb, ${vars.color.basalt} 60%, transparent)`,
-    boxShadow: `1px 0 0 color-mix(in srgb, ${vars.color.firn} 6%, transparent)`,
-    flexShrink: 0,
+    backgroundColor: SURFACE.seamStrong,
     margin: "0 4px",
 });
 
 export const addBookmarkBtn = style(
-    blend(KEYCAP, {
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        width: "24px",
-        height: "24px",
-        border: "none",
-        borderRadius: "7px",
-        color: vars.color.snowmelt,
-        cursor: "pointer",
-        padding: 0,
-        flexShrink: 0,
+    blend(KEY_ICON, {
+        width: "26px",
+        height: "26px",
         selectors: {
-            "&:hover": { color: vars.color.firn },
             "&:focus-visible": {
-                outline: `1px solid ${vars.color.cobalt}`,
-                outlineOffset: "1px",
+                outline: `2px solid ${vars.color.cobalt}`,
+                outlineOffset: "-1px",
             },
         },
     }),
 );
 
 export const emptyHint = style({
-    ...ANNO,
-    fontWeight: 400,
+    ...DATA,
+    fontFamily: FONT_SANS,
+    fontVariationSettings: "normal",
+    fontSize: "12px",
     color: vars.color.ash,
     paddingLeft: "6px",
     userSelect: "none",
 });
+
+// Keep the strip whenever it offers an action, including Add bookmark.
+globalStyle(`${bar}:has(${emptyHint}:only-child)`, { display: "none" });

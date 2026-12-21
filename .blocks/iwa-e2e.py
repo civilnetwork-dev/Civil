@@ -15,12 +15,15 @@
 # chrome = { type = "path", default = "C:/Program Files/Google/Chrome/Application/chrome.exe", help = "Chrome 158 or later" }
 # url = { type = "str", default = "https://example.com/", help = "Page the checks fetch and proxy" }
 # timeout = { type = "int", default = 180, min = 30, max = 900, help = "Seconds for the whole check" }
-# all = { type = "int", default = 0, min = 0, max = 1, help = "1: every message the page logged, not only errors" }
+# all = { type = "int", default = 0, min = 0, max = 1, help = "1: every message the page logged, not only errors, and counts: how often each came" }
 # dry = { type = "int", default = 0, min = 0, max = 1, help = "1: only read the bundle ID" }
 #
 # [provenance]
 # created = "2026-11-25"
 # source = "local"
+#
+# [stamp]
+# verified = "8a0cc61242b6"
 # ///
 """End-to-end check of Civil as an Isolated Web App: runs misc/wisp/browser/e2e.ts (README there)."""
 import argparse

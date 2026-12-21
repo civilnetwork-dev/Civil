@@ -145,14 +145,24 @@ export function Select<T extends string | number>(props: {
                 </For>
             </select>
             <IconChevronDown size={14} class={s.selectMark} />
-            {/* rx: the well's 12px corner less half the 2px line. */}
-            <svg class={s.selectLoop} aria-hidden="true">
-                <rect
-                    class={s.selectLoopLine}
-                    width="100%"
-                    height="100%"
-                    rx="11"
+            {/* Opposing open-circuit corner strokes zip shut on :open. */}
+            <svg
+                class={s.selectLoop}
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+            >
+                <path
+                    class={s.selectLoopCobalt}
+                    d="M 1 98 L 1 24 Q 1 1 5.5 1 L 99 1"
                     pathLength="100"
+                    vector-effect="non-scaling-stroke"
+                />
+                <path
+                    class={s.selectLoopCalcite}
+                    d="M 99 2 L 99 82 Q 99 99 95.5 99 L 1 99"
+                    pathLength="100"
+                    vector-effect="non-scaling-stroke"
                 />
             </svg>
         </span>

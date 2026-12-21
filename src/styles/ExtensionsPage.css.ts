@@ -1,138 +1,106 @@
 import { style, styleVariants } from "@vanilla-extract/css";
 
 import {
+    alpha,
     blend,
-    GLINT,
+    DATA,
     DUR,
     EASE,
     hitArea,
-    KEY_STONE,
-    LIT,
-    ROW_LIFT,
-    SHADE,
-    TABLET,
-    WELL,
+    KEY_DANGER,
+    KEY_DANGER_ARMED,
+    KEY_ICON,
+    KEY_SECONDARY,
+    PANEL,
+    RADIUS,
+    ROW,
+    SEAM,
+    statusDot,
+    SURFACE,
+    FLOW,
 } from "./material.css";
 import { ANNO, FONT_SANS } from "./schematic.css";
 import { vars } from "./theme.css";
 
-const alpha = (color: string, pct: number) =>
-    `color-mix(in srgb, ${color} ${pct}%, transparent)`;
-const mix = (a: string, pct: number, b: string) =>
-    `color-mix(in oklab, ${a} ${pct}%, ${b})`;
+const focusRing = {
+    outline: `2px solid ${vars.color.cobalt}`,
+    outlineOffset: "2px",
+} as const;
 
-/**
- * The state spine.
- *
- * Extensions is the only page in the app where every row carries a binary the
- * reader actually scans for: enabled or not. So that binary becomes the
- * drawing: a vertical spine down the left of each section with a node per
- * extension, filled when the extension is live and hollow when it is not.
- * "What is running right now" is answerable from the gutter alone, without
- * reading a single name.
- *
- * This is why the page does not reuse Bookmarks' call numbers or History's
- * hour meters: an extension's position in a list means nothing, and its
- * install time means almost nothing. Its state means everything.
- */
+/* Title block actions */
 
-/* -------------------------------------------------------------------- */
-/* Title block actions                                                   */
-/* -------------------------------------------------------------------- */
+export const titleActions = style({ ...FLOW, gap: "8px" });
 
-export const titleActions = style({
-    display: "flex",
-    alignItems: "center",
-    gap: "14px",
-    flexWrap: "wrap",
-});
+const tall = { "@media": { "(max-width: 720px)": { minHeight: "44px" } } };
 
-// Every text action on the page is a stone key.
-const textBtnBase = style(
-    blend(KEY_STONE, {
-        ...ANNO,
-        display: "flex",
-        alignItems: "center",
-        gap: "6px",
-        border: "none",
-        borderRadius: "9px",
-        padding: "6px 11px",
-        cursor: "pointer",
-        selectors: {
-            "&:disabled": { opacity: 0.45, cursor: "default" },
-        },
+export const textBtn = style(
+    blend(KEY_SECONDARY, {
+        selectors: { "&:focus-visible": focusRing },
+        ...tall,
     }),
 );
 
-export const textBtn = style([
-    textBtnBase,
-    {
-        color: vars.color.snowmelt,
-        selectors: {
-            "&:not(:disabled):hover": { color: vars.color.firn },
+/* Intake: dashed drop zone, cobalt while dragging over */
+
+// Label, source field, Install and Upload; on a phone the label and the field
+// each take a line, and the two keys share the last one.
+export const intake = style({
+    display: "grid",
+    gridTemplateColumns: "auto minmax(0, 1fr) auto auto",
+    alignItems: "center",
+    gap: "12px",
+    "@media": {
+        "(max-width: 720px)": {
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
         },
     },
-]);
-
-/* -------------------------------------------------------------------- */
-/* Intake                                                                */
-/* -------------------------------------------------------------------- */
-
-export const intake = style(
-    blend(WELL, {
-        display: "flex",
-        alignItems: "center",
-        gap: "12px",
-        flexWrap: "wrap",
-        margin: "20px 0 8px",
-        padding: "10px 12px 10px 16px",
-        borderRadius: "14px",
-    }),
-);
+    margin: "20px 0 8px",
+    padding: "12px 16px",
+    border: `1px dashed ${SURFACE.seamStrong}`,
+    borderRadius: RADIUS.panel,
+    transition: `background-color ${DUR.instant} ${EASE.out}, border-color ${DUR.instant} ${EASE.out}`,
+    selectors: {
+        "&:focus-within": {
+            borderColor: vars.color.cobalt,
+            backgroundColor: alpha(vars.color.cobalt, 8),
+        },
+    },
+});
 
 export const intakeLabel = style({
     ...ANNO,
-    flexShrink: 0,
     whiteSpace: "nowrap",
+    "@media": { "(max-width: 720px)": { gridColumn: "1 / -1" } },
 });
 
 export const intakeInput = style({
-    flex: "1 1 260px",
     minWidth: 0,
+    "@media": { "(max-width: 720px)": { gridColumn: "1 / -1" } },
+    minHeight: "32px",
     border: "none",
     background: "transparent",
     outline: "none",
     color: vars.color.firn,
     fontFamily: FONT_SANS,
-    fontSize: "14px",
+    fontSize: "13px",
     caretColor: vars.color.cobalt,
     selectors: {
-        "&::placeholder": { color: vars.color.ash },
+        "&::placeholder": { color: vars.color.ash, opacity: 1 },
         "&:focus-visible": { outline: "none" },
     },
 });
 
-/**
- * The file picker is a <label> wrapping a hidden <input type="file">, which is
- * the only way to restyle one. A label is not focusable, so the input keeps
- * its own focus ring rather than being `display: none`: that would drop it
- * out of the tab order and leave upload keyboard-unreachable.
- */
-export const uploadLabel = style([
-    textBtnBase,
-    {
-        position: "relative",
-        color: vars.color.snowmelt,
+export const uploadLabel = style(
+    blend(KEY_SECONDARY, {
         selectors: {
-            "&:hover": { color: vars.color.firn },
             "&:focus-within": {
+                borderColor: vars.color.cobalt,
                 color: vars.color.firn,
-                outline: `1px solid ${vars.color.cobalt}`,
-                outlineOffset: "2px",
             },
         },
-    },
-]);
+        ...tall,
+    }),
+);
 
 export const uploadInput = style({
     position: "absolute",
@@ -143,18 +111,11 @@ export const uploadInput = style({
     cursor: "pointer",
 });
 
-/**
- * Install and update both run async against the network. Their outcome was
- * previously two bare <p>s with inline colours pointing at CSS variables that
- * do not exist (`--civil-color-red`, `--civil-color-text-muted`), so the text
- * rendered unstyled or off-palette, and nothing announced it, which on a
- * page whose only feedback is this line meant a screen reader user learned
- * nothing about whether an install worked.
- */
 export const status = style({
     ...ANNO,
-    display: "flex",
-    alignItems: "flex-start",
+    display: "grid",
+    gridTemplateColumns: "auto minmax(0, 1fr)",
+    alignItems: "start",
     gap: "8px",
     margin: "10px 0 0",
     minHeight: "15px",
@@ -165,120 +126,58 @@ export const statusTone = styleVariants({
     error: { color: vars.color.wine },
 });
 
-// The leading mark is decorative; the tone is already carried by the text
-// itself and by colour, so this is a third channel rather than the only one.
 export const statusMark = style({
-    flexShrink: 0,
     width: "10px",
     height: "1px",
     marginTop: "7px",
     background: "currentColor",
 });
 
-/* -------------------------------------------------------------------- */
-/* Section + spine                                                       */
-/* -------------------------------------------------------------------- */
+/* One panel, seam-divided rows */
 
 export const section = style({
-    margin: "26px 0 0",
+    margin: "24px 0 0",
 });
 
-const TABLET_FACE = mix(vars.color.scree, 70, vars.color.stratum);
+export const list = style({
+    ...PANEL,
+    listStyle: "none",
+    margin: "8px 0 0",
+    padding: 0,
+    overflow: "hidden",
+});
 
-/**
- * The spine itself. It is drawn on the list rather than on each row so it runs
- * continuously between nodes instead of breaking at every gap, and it is inset
- * to sit under the centre of the node column. The list is a tablet, so the
- * spine is a groove cut down its face.
- */
-export const list = style(
-    blend(TABLET, {
-        position: "relative",
-        listStyle: "none",
-        margin: "8px 0 0",
-        padding: "6px",
-        borderRadius: "16px",
-        display: "flex",
-        flexDirection: "column",
-        gap: "2px",
-        selectors: {
-            "&::before": {
-                content: '""',
-                position: "absolute",
-                left: "21px",
-                top: "24px",
-                bottom: "24px",
-                width: 0,
-                borderLeft: `1px solid ${alpha(vars.color.basalt, 60)}`,
-                boxShadow: `1px 0 0 ${alpha(vars.color.firn, 6)}`,
-            },
+export const row = style(
+    blend(ROW, {
+        display: "grid",
+        gridTemplateColumns: "8px 28px 1fr auto auto auto",
+        gap: "12px",
+        minHeight: "52px",
+        padding: "8px 12px",
+        "@media": {
+            "(max-width: 720px)": { minHeight: "56px", gap: "10px" },
         },
     }),
 );
 
-export const row = style(
-    blend(ROW_LIFT, {
-        display: "grid",
-        gridTemplateColumns: "11px 26px 1fr auto auto auto",
-        alignItems: "center",
-        gap: "12px",
-        padding: "12px 10px",
-    }),
-);
-
-/**
- * The node on the spine. Filled means enabled. The fill is not the only signal
- * (the switch beside it carries the same state, and the row's own accessible
- * name does too) but it is the one that reads at a glance down the gutter.
- *
- * A live extension is a polished cobalt gem set in the groove; a disabled one
- * is the empty socket it would sit in.
- */
-const nodeBase = style({
-    width: "11px",
-    height: "11px",
-    borderRadius: "50%",
-    backgroundImage: GLINT,
-    transitionProperty: "background-color, box-shadow",
-    transitionTimingFunction: EASE.enter,
-    transitionDuration: DUR.lift,
-});
-
-// Punches the spine out from behind the node so the line appears to pass
-// between nodes rather than through them. Both states carry the same four
-// layers (punch, drop, socket shade, socket rim) so the change fades.
-const PUNCH = `0 0 0 3px ${TABLET_FACE}`;
-const nodeShadow = (drop: number, socket: number) =>
-    [
-        PUNCH,
-        `0 2px 3px ${alpha(vars.color.basalt, drop)}`,
-        `inset 0 1px 2px color-mix(in srgb, black ${socket * 0.6}%, transparent)`,
-        `inset 0 0 0 1px ${alpha(vars.color.talus, socket * 0.7)}`,
-    ].join(", ");
+const nodeBase = style(statusDot(vars.color.talus));
 
 export const node = styleVariants({
-    on: [
-        nodeBase,
-        { backgroundColor: vars.color.cobalt, boxShadow: nodeShadow(80, 0) },
-    ],
-    off: [
-        nodeBase,
-        { backgroundColor: vars.color.basalt, boxShadow: nodeShadow(0, 100) },
-    ],
+    on: [nodeBase, { backgroundColor: vars.color.cobalt }],
+    off: [nodeBase, { backgroundColor: vars.color.talus }],
 });
 
-// The extension's icon sits in a small carved socket.
-export const iconPlate = style(
-    blend(WELL, {
-        borderRadius: "8px",
-        width: "26px",
-        height: "26px",
-        display: "grid",
-        placeItems: "center",
-        color: vars.color.ash,
-        overflow: "hidden",
-    }),
-);
+export const iconPlate = style({
+    width: "28px",
+    height: "28px",
+    display: "grid",
+    placeItems: "center",
+    overflow: "hidden",
+    borderRadius: RADIUS.control,
+    backgroundColor: SURFACE.inset,
+    border: SEAM,
+    color: vars.color.ash,
+});
 
 export const iconImg = style({
     width: "18px",
@@ -288,14 +187,13 @@ export const iconImg = style({
 
 export const info = style({
     minWidth: 0,
-    display: "flex",
-    flexDirection: "column",
-    gap: "3px",
+    display: "grid",
+    gap: "2px",
 });
 
 export const name = style({
-    fontSize: "13.5px",
-    fontWeight: 500,
+    fontSize: "13px",
+    fontWeight: 560,
     color: vars.color.firn,
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -303,99 +201,57 @@ export const name = style({
 });
 
 export const meta = style({
-    ...ANNO,
-    color: vars.color.snowmelt,
+    ...DATA,
+    color: vars.color.ash,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
 });
 
-/**
- * The packaging format, as a stamp. crx and xpi differ in tone rather than
- * only in hue (aurora is lighter than arcturus) so they stay distinguishable
- * under deuteranopia, where the two would otherwise converge.
- */
+/** Format stamp: a 2px-radius data chip; CRX cobalt, XPI sandstone. */
 const stampBase = style({
-    ...ANNO,
-    flexShrink: 0,
-    padding: "2px 7px",
-    fontSize: "12px",
-    borderRadius: "6px",
-    boxShadow: SHADE.lip,
+    ...DATA,
+    padding: "1px 6px",
+    fontSize: "11px",
+    borderRadius: RADIUS.chip,
+    border: "1px solid currentColor",
 });
 
 export const stamp = styleVariants({
-    crx: [
-        stampBase,
-        {
-            color: vars.color.cobalt,
-            border: `0.5px solid color-mix(in srgb, ${vars.color.cobalt} 45%, transparent)`,
-        },
-    ],
-    xpi: [
-        stampBase,
-        {
-            color: vars.color.sandstone,
-            border: `0.5px solid color-mix(in srgb, ${vars.color.sandstone} 45%, transparent)`,
-        },
-    ],
+    crx: [stampBase, { color: vars.color.cobalt }],
+    xpi: [stampBase, { color: vars.color.sandstone }],
 });
 
-// The switch moved to the shared kit (schematic.css.ts) once Settings
-// needed it too; these names stay so the page's markup is unchanged.
 export { toggle, toggleInput, toggleThumb, toggleTrack } from "./schematic.css";
 
-/* -------------------------------------------------------------------- */
-/* Uninstall                                                             */
-/* -------------------------------------------------------------------- */
+/* Remove: icon key at rest, armed wine key on the second press */
 
-export const removeBtn = style({
-    position: "relative",
-    flexShrink: 0,
-    display: "grid",
-    placeItems: "center",
-    width: "24px",
-    height: "24px",
-    padding: 0,
-    border: "none",
-    borderRadius: "6px",
-    background: "none",
-    color: vars.color.ash,
-    cursor: "pointer",
-    transitionProperty: "color, background-color",
-    transitionTimingFunction: EASE.standard,
-    transitionDuration: DUR.fast,
-    selectors: {
-        "&::after": hitArea(),
-        "&:hover, &:focus-visible": {
-            color: vars.color.wine,
-            background: alpha(vars.color.wine, 16),
+export const removeBtn = style(
+    blend(KEY_ICON, {
+        position: "relative",
+        width: "28px",
+        height: "28px",
+        marginLeft: "8px",
+        selectors: {
+            "&::after": hitArea(),
+            "&:hover, &:focus-visible": {
+                color: vars.color.wine,
+                backgroundColor: alpha(vars.color.wine, 10),
+            },
+            "&:focus-visible": focusRing,
         },
-    },
-});
+        "@media": {
+            "(max-width: 720px)": { width: "44px", height: "44px" },
+        },
+    }),
+);
 
-const ARMED = mix(vars.color.wine, 30, vars.color.scree);
+export const removeArmed = style(
+    blend(KEY_DANGER, KEY_DANGER_ARMED, {
+        marginLeft: "8px",
+        selectors: { "&:focus-visible": focusRing },
+        ...tall,
+    }),
+);
 
-// The armed state is a word, not a colour on an X. Uninstalling deletes the
-// extension's stored files, and an icon cannot say "click again".
-export const removeArmed = style([
-    textBtnBase,
-    {
-        color: vars.color.firn,
-        backgroundColor: ARMED,
-        backgroundImage: LIT,
-        whiteSpace: "nowrap",
-    },
-]);
-
-/* -------------------------------------------------------------------- */
-/* Empty                                                                 */
-/* -------------------------------------------------------------------- */
-
-export const empty = style({
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "flex-start",
-    gap: "10px",
-    padding: "34px 0 8px",
-});
+export { emptyState as empty } from "./schematic.css";

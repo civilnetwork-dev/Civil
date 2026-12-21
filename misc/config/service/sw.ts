@@ -5,7 +5,11 @@ import {
 } from "$config/shared/dnrNavMatch";
 import { DNR_NAV_DIR, type DnrNavRule } from "$config/shared/dnrNavRules";
 import { getExtensionFile } from "$config/shared/extensionFile";
-import { PROXY_PREFIX } from "$config/shared/runtimeScripts";
+import {
+    engineNames,
+    PROXY_PREFIX,
+    runtimeScripts,
+} from "$config/shared/runtimeScripts";
 import { decode, encode } from "$config/shared/xorCodec";
 
 import {
@@ -14,6 +18,7 @@ import {
     InlineScripts,
 } from "../../wisp/browser/csp";
 import { serveWisp } from "../../wisp/browser/sw";
+import { hostBanned } from "./bannedHosts";
 import {
     apiResponse,
     bundledBlocked,
@@ -37,7 +42,9 @@ if (ISOLATED) {
     serveApiHost(self as unknown as ServiceWorkerGlobalScope);
 }
 
-importScripts("/scramjetController/controller.sw.js");
+importScripts(runtimeScripts.router);
+// misc/runtimeScripts.ts serves the router with its global renamed
+const router = (self as unknown as Record<string, any>)[engineNames.controller];
 
 if (navigator.userAgent.includes("Firefox")) {
     Object.defineProperty(globalThis, "crossOriginIsolated", {
@@ -525,20 +532,15 @@ function decodeProxiedUrl(encodedUrl: string): string | null {
     return null;
 }
 
-const bannedCache = new Map<string, { banned: boolean; expiresAt: number }>();
-
-async function checkBanned(originalUrl: string): Promise<boolean> {
+function checkBanned(originalUrl: string): Promise<boolean> {
     let hostname: string;
     try {
         hostname = new URL(originalUrl).hostname
             .toLowerCase()
             .replace(/^www\./, "");
     } catch {
-        return false;
+        return Promise.resolve(false);
     }
-
-    const cached = bannedCache.get(hostname);
-    if (cached && Date.now() < cached.expiresAt) return cached.banned;
 
     // the app has no server to ask: its build bundled the list
     if (ISOLATED)
@@ -547,22 +549,7 @@ async function checkBanned(originalUrl: string): Promise<boolean> {
             () => false,
         );
 
-    try {
-        const res = await fetch(
-            `/api/checkBanned?url=${encodeURIComponent(originalUrl)}`,
-        );
-        if (!res.ok) return false;
-        const data = await res.json();
-        // Only a verdict from the expected response may affect later requests.
-        if (typeof data?.banned !== "boolean") return false;
-        bannedCache.set(hostname, {
-            banned: data.banned,
-            expiresAt: Date.now() + 5 * 60 * 1000,
-        });
-        return data.banned;
-    } catch {
-        return false;
-    }
+    return hostBanned(hostname);
 }
 
 /**
@@ -737,10 +724,8 @@ async function proxiedResponse(
         return bannedBlockResponse(originalUrl, request);
     }
 
-    if (($scramjetController as any).shouldRoute(event)) {
-        const response = (await ($scramjetController as any).route(
-            event,
-        )) as Response;
+    if (router.shouldRoute(event)) {
+        const response = (await router.route(event)) as Response;
         const blocked = await guardBannedRedirect(response, request);
         if (blocked) return blocked;
         return injectChiiPreamble(

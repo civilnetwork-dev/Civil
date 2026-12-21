@@ -1,6 +1,14 @@
 import { style } from "@vanilla-extract/css";
 
-import { blend, KEY_COBALT, PLATE, ROW_LIFT, WELL } from "./material.css";
+import {
+    blend,
+    DUR,
+    EASE,
+    FIELD,
+    KEY_PRIMARY,
+    MENU,
+    MENU_ITEM,
+} from "./material.css";
 import { FONT_SANS } from "./schematic.css";
 import { vars } from "./theme.css";
 
@@ -10,68 +18,72 @@ export const sbRoot = style({
     width: "100%",
 });
 
-// A deep well cut into the ground, with the Browse key seated inside it. The
-// form carries the focus rim for the whole control; the input inside draws
-// none of its own.
+/** New Tab search: a 44px FIELD seating the primary Browse key. */
 export const sbInputWrapper = style(
-    blend(WELL, {
-        display: "flex",
+    blend(FIELD, {
+        // Search glyph, the input, then Browse; tiny screens drop the glyph.
+        display: "grid",
+        gridTemplateColumns: "auto minmax(0, 1fr) auto",
         alignItems: "center",
-        gap: "14px",
-        minHeight: "64px",
-        padding: "8px 10px 10px 22px",
-        borderRadius: "18px",
+        gap: "12px",
+        minHeight: "44px",
+        padding: "0 4px 0 14px",
         "@media": {
-            "(max-width: 600px)": {
-                minHeight: "60px",
-                gap: "10px",
-                paddingLeft: "16px",
+            "(max-width: 600px)": { gap: "10px", paddingLeft: "12px" },
+            "(max-width: 355px)": {
+                gridTemplateColumns: "minmax(0, 1fr) auto",
             },
         },
     }),
 );
 
-export const sbSearchIcon = style({ color: vars.color.ash, flexShrink: 0 });
+export const sbSearchIcon = style({
+    color: vars.color.ash,
+    transition: `color ${DUR.quick} ${EASE.out}`,
+    "@media": { "(max-width: 355px)": { display: "none" } },
+    selectors: {
+        [`${sbInputWrapper}:focus-within &`]: { color: vars.color.cobalt },
+    },
+});
 
 export const sbInput = style({
-    flex: 1,
     minWidth: 0,
     width: "100%",
     border: "none",
     background: "transparent",
     color: vars.color.firn,
     fontFamily: FONT_SANS,
-    fontSize: "16px",
+    fontSize: "15px",
     outline: "none",
     caretColor: vars.color.cobalt,
     selectors: {
-        "&::placeholder": { color: vars.color.ash },
+        "&::placeholder": {
+            color: vars.color.ash,
+            "@media": { "(max-width: 375px)": { fontSize: "14px" } },
+        },
         "&:focus-visible": { outline: "none" },
     },
 });
 
 export const sbButton = style(
-    blend(KEY_COBALT, {
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: "10px",
-        minHeight: "44px",
-        minWidth: "46px",
-        padding: "0 16px",
-        flexShrink: 0,
-        border: "none",
-        borderRadius: "12px",
-        fontSize: "14px",
-        cursor: "pointer",
-        "@media": { "(max-width: 600px)": { padding: "0 12px" } },
+    blend(KEY_PRIMARY, {
+        minHeight: "36px",
+        minWidth: "40px",
+        padding: "0 14px",
+        "@media": { "(max-width: 600px)": { padding: "0 10px" } },
+        selectors: {
+            "&:focus-visible": {
+                outline: `2px solid ${vars.color.firn}`,
+                outlineOffset: "1px",
+            },
+        },
     }),
 );
 
 export const sbNotice = style({
     margin: "10px 4px 0",
     color: vars.color.snowmelt,
-    fontSize: "14px",
+    fontSize: "13px",
     lineHeight: 1.5,
 });
 
@@ -80,33 +92,24 @@ export const sbButtonLabel = style({
 });
 
 export const sbDropdown = style(
-    blend(PLATE, {
+    blend(MENU, {
         position: "absolute",
-        top: "calc(100% + 10px)",
+        top: "calc(100% + 6px)",
         left: 0,
         width: "100%",
         maxHeight: "280px",
         overflowY: "auto",
         zIndex: 10000,
-        borderRadius: "14px",
         listStyle: "none",
-        padding: "6px",
+        boxSizing: "border-box",
     }),
 );
 
 export const sbRow = style(
-    blend(ROW_LIFT, {
+    blend(MENU_ITEM, {
         display: "block",
-        width: "100%",
-        border: "none",
-        background: "transparent",
-        textAlign: "left",
-        cursor: "pointer",
-        padding: "12px 14px",
-        color: vars.color.snowmelt,
-        fontSize: "14px",
-        selectors: {
-            "&:hover, &:focus-within": { color: vars.color.firn },
-        },
+        minHeight: "34px",
+        padding: "7px 10px",
+        lineHeight: 1.4,
     }),
 );
